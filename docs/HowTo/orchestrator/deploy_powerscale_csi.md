@@ -326,7 +326,7 @@ node.
         k8s_crio_storage_size: "20G"
         csi_powerscale_driver_secret_file_path: "/absolute/path/to/orchestrator/input/project/secret.yaml"
         csi_powerscale_driver_values_file_path: "/absolute/path/to/orchestrator/input/project/values.yaml"
-        csi_powerscale_mount_options: "rsize=946176,wsize=946176,nosharecache"  # Optional
+        csi_powerscale_mount_options: "rsize=1044480,wsize=1044480,nosharecache"  # Optional
     ```
 
     !!! important
@@ -354,9 +354,20 @@ node.
 
     | Setting | Result |
     |---|---|
-    | Parameter omitted | Orchestrator applies `rsize=946176,wsize=946176,nosharecache`. |
+    | Parameter omitted | Orchestrator applies `rsize=1044480,wsize=1044480,nosharecache`. |
     | Custom value | Orchestrator applies your options. |
     | `""` (empty string) | The NFS client defaults are used. |
+
+    !!! important
+        Use the `rsize` and `wsize` options (the default, or the
+        `powerscale_nfs` mount parameters in `storage_config.yml`) when the
+        PowerScale cluster runs an OneFS release earlier than 9.15.0.0, except
+        9.7.1.15, 9.10.1.9, 9.13.1.1, and 9.14.0.1. Those four releases and
+        OneFS 9.15.0.0 and later include a fix that raises the NFSv4.1 and later
+        channel maximum request and response size from 1 MiB to 1 MiB plus
+        4 KiB to allow for RPC, COMPOUND, and SEQUENCE overhead. On these
+        releases you can use the default NFSv4.2 configuration without the
+        adjustment.
 
     !!! important
         - If `rsize` is set, `wsize` must also be set, and the reverse. Each
