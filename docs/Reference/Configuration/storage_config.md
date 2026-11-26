@@ -137,10 +137,10 @@ them.
 RHEL 10.x clients can return Input/output errors on PowerScale at the default
 1 MiB NFS transfer size. For a PowerScale NFS share, set `mount_params` to the
 `powerscale_nfs` profile and remove `mnt_opts` and `node_nfs_mnt_opts` from the
-mount entry. The profile sets `rsize` and `wsize` to 1044480 (1020 KiB) and adds
-`nosharecache` so the transfer size takes effect even when the same export is
-already mounted on the node. Over TCP, the kernel rounds `rsize` and `wsize`
-down to a multiple of 4096 (1044480 = 255 x 4096).
+mount entry. The profile adds `nosharecache` so the transfer size takes effect
+even when the same export is already mounted on the node. It sets `rsize` and
+`wsize` to 1 MiB - 4 KiB (1044480) to accommodate RPC/COMPOUND/SEQUENCE
+overhead.
 
 !!! important
 
