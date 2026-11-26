@@ -66,8 +66,8 @@ mount_params:
   # PowerScale NFS share (Kubernetes or Slurm nfs_storage_name)
   powerscale_nfs:
     fs_type: "nfs"
-    mnt_opts: "nosuid,rw,sync,hard,intr,rsize=946176,wsize=946176,nosharecache"
-    node_nfs_mnt_opts: "rsize=946176,wsize=946176,nosharecache"
+    mnt_opts: "nosuid,rw,sync,hard,intr,rsize=1044480,wsize=1044480,nosharecache"
+    node_nfs_mnt_opts: "rsize=1044480,wsize=1044480,nosharecache"
 
   # PowerVault iSCSI storage - block device with XFS
   powervault_iscsi:
@@ -132,15 +132,26 @@ them.
     For Slurm mounts, a custom `node_nfs_mnt_opts` value on a mount entry
     replaces `defaults,_netdev`. Include `defaults,_netdev` in the value to keep
     network-dependent boot ordering, for example
-    `defaults,_netdev,rsize=946176,wsize=946176,nosharecache`.
+    `defaults,_netdev,rsize=1044480,wsize=1044480,nosharecache`.
 
 RHEL 10.x clients can return Input/output errors on PowerScale at the default
 1 MiB NFS transfer size. For a PowerScale NFS share, set `mount_params` to the
 `powerscale_nfs` profile and remove `mnt_opts` and `node_nfs_mnt_opts` from the
-mount entry. The profile sets `rsize` and `wsize` to 946176 (924 KiB) and adds
+mount entry. The profile sets `rsize` and `wsize` to 1044480 (1020 KiB) and adds
 `nosharecache` so the transfer size takes effect even when the same export is
 already mounted on the node. Over TCP, the kernel rounds `rsize` and `wsize`
-down to a multiple of 4096 (946176 = 231 x 4096).
+down to a multiple of 4096 (1044480 = 255 x 4096).
+
+!!! important
+
+    Use the `powerscale_nfs` mount parameters (the `rsize` and `wsize`
+    workaround) when the PowerScale cluster runs an OneFS release earlier than
+    9.15.0.0, except 9.7.1.15, 9.10.1.9, 9.13.1.1, and 9.14.0.1. Those four
+    releases and OneFS 9.15.0.0 and later include a fix that raises the NFSv4.1
+    and later channel maximum request and response size from 1 MiB to 1 MiB plus
+    4 KiB, which leaves room for the RPC, COMPOUND, and SEQUENCE overhead. On
+    these releases you can use the default NFSv4.2 mount configuration without
+    the `rsize` and `wsize` adjustment.
 
 ```yaml
 mounts:
