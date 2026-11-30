@@ -1,9 +1,13 @@
 # functional_group_config.yml
 
 This optional file configures flexible functional groups. A flexible group is a
-node group whose name starts with the mandatory `fg_` prefix. Flexible groups
-do not use `omnia_config.yml` or `storage_config.yml`, and Orchestrator does not
-install Slurm, Kubernetes, or other category software on them.
+node group whose name starts with the mandatory `fg_` prefix.
+
+!!! note
+
+    Flexible groups do not use `omnia_config.yml` or `storage_config.yml`, and
+    Orchestrator does not install Slurm, Kubernetes, or other category software
+    on them.
 
 When the file is absent, empty, or contains only empty values, Orchestrator
 behaves as if no flexible group is configured.
@@ -35,8 +39,10 @@ For example, `fg_webserver_rhel_10_2_x86_64`.
 | `<os-name>_<os-version>` | For example `rhel_10_2`. RHEL 10.0 and 10.2 are the qualified releases. Other values produce a warning and do not stop the run. |
 | `<architecture>` | `x86_64` or `aarch64`. A name without a supported architecture suffix is rejected. |
 
-A catalog can contain at most 10 flexible groups. `catalog_validate` reports
-functional layers that lack the `fg_` prefix or the platform suffix.
+!!! note
+
+    A catalog can contain at most 10 flexible groups. `catalog_validate` reports
+    functional layers that lack the `fg_` prefix or the platform suffix.
 
 ## Structure
 
