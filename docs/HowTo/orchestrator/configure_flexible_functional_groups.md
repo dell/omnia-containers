@@ -55,14 +55,26 @@ pre-built image.
 
     ```yaml title="File: functional_group_config.yml"
     common:
+      boot_kernel_params: ""
       boot_kernel_params_mode: "append"
+      cloud_init:
+        config_file: ""
 
     groups:
       fg_webserver_rhel_10_2_x86_64:
         boot_kernel_params: "hugepagesz=2M hugepages=1024"
+        boot_kernel_params_mode: "append"
         cloud_init:
           config_file: "fg_webserver_cloud_init.yml"
+        # Optional: set all three keys or none.
+        # image_override:
+        #   kernel: ""
+        #   initrd: ""
+        #   rootfs: ""
     ```
+
+    The `groups` key ships as `groups: {}` with a commented example. Replace
+    it with your group definitions as shown.
 
 3. Map the nodes to the group. In `pxe_mapping_file.csv`, set
    `FUNCTIONAL_GROUP_NAME` to `fg_webserver_rhel_10_2_x86_64` for each node.
@@ -183,21 +195,21 @@ part of the custom catch-all category.
 OpenCHAMI preamble. It uses the same locks and status reporting as the lifecycle
 runs.
 
-## Boundaries
+!!! note "Scope of flexible functional groups"
 
-- Orchestrator does not install category software on flexible groups. Provide
-  the software in the image or through
-  [cloud-init](configure_flexible_group_cloud_init.md).
-- Flexible groups do not use `omnia_config.yml`, `storage_config.yml`, or the
-  repository status file for publication. `manage-functional-group` does not
-  require `repo_status.yml`.
-- `manage-functional-group` does not run PXE boot or reboot nodes. To boot nodes,
-  use the [PXE boot](configure_pxe_boot.md) procedure.
-- `manage-functional-group` cannot be combined with `cleanup` or
-  `cleanup_credentials`.
-- Not supported: overriding a predefined group, upgrade, migration, rollback,
-  and a node that belongs to a flexible group and a predefined group at the same
-  time.
+    - Orchestrator does not install category software on flexible groups.
+      Provide the software in the image or through
+      [cloud-init](configure_flexible_group_cloud_init.md).
+    - Flexible groups do not use `omnia_config.yml`, `storage_config.yml`, or
+      the repository status file for publication. `manage-functional-group`
+      does not require `repo_status.yml`.
+    - `manage-functional-group` does not run PXE boot or reboot nodes. To boot
+      nodes, use the [PXE boot](configure_pxe_boot.md) procedure.
+    - `manage-functional-group` cannot be combined with `cleanup` or
+      `cleanup_credentials`.
+    - Not supported: overriding a predefined group, upgrade, migration,
+      rollback, and a node that belongs to a flexible group and a predefined
+      group at the same time.
 
 ## Replace a node
 

@@ -1,9 +1,13 @@
 # functional_group_config.yml
 
 This optional file configures flexible functional groups. A flexible group is a
-node group whose name starts with the mandatory `fg_` prefix. Flexible groups
-do not use `omnia_config.yml` or `storage_config.yml`, and Orchestrator does not
-install Slurm, Kubernetes, or other category software on them.
+node group whose name starts with the mandatory `fg_` prefix.
+
+!!! note
+
+    Flexible groups do not use `omnia_config.yml` or `storage_config.yml`, and
+    Orchestrator does not install Slurm, Kubernetes, or other category software
+    on them.
 
 When the file is absent, empty, or contains only empty values, Orchestrator
 behaves as if no flexible group is configured.
