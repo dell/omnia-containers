@@ -72,9 +72,13 @@ apply when the driver mounts a volume. Orchestrator does not set them as `ps01`
 StorageClass `mountOptions`, because the driver reapplies StorageClass options
 on a bind-mount remount, where options such as `rsize` and `wsize` fail.
 
-- The default is `rsize=946176,wsize=946176,nosharecache`. Omitting the
+- The default is `rsize=1044480,wsize=1044480,nosharecache`. Omitting the
   parameter applies the default. RHEL 10.x clients can return Input/output
   errors on PowerScale volumes at the negotiated 1 MiB transfer size.
+- Keep the `rsize` and `wsize` options when the PowerScale cluster runs an OneFS
+  release earlier than 9.15.0.0, except 9.7.1.15, 9.10.1.9, 9.13.1.1, and
+  9.14.0.1. Those releases and 9.15.0.0 and later include a fix, so the default
+  NFSv4.2 configuration works without the adjustment.
 - Set the value to `""` to use the NFS client defaults.
 - If `rsize` is set, `wsize` must also be set, and the reverse. Each value must
   be an integer greater than 0 and less than 1048576 (1 MiB). Options cannot
@@ -176,7 +180,7 @@ service_k8s_cluster:
     virtual_ip_address: "172.16.107.1"  # Valid IPv4 in control-plane subnet, used by kube-vip
     csi_powerscale_driver_secret_file_path: ""
     csi_powerscale_driver_values_file_path: ""
-    csi_powerscale_mount_options: "rsize=946176,wsize=946176,nosharecache"  # Optional. Set "" to use NFS client defaults
+    csi_powerscale_mount_options: "rsize=1044480,wsize=1044480,nosharecache"  # Optional. Set "" to use NFS client defaults
 
 # Optional: replace the default bolt-on lists for either category.
 orchestrator:
