@@ -25,19 +25,6 @@ steps, continue with [Configure an External GitLab for BuildStreaM](configure_ex
     operating system are examples. Check them against the documentation of the
     versions that you install.
 
-## Variables
-
-Set each variable on the host where its commands run. Fill in the empty values
-before you run the commands.
-
-| Variable | Value | Used on | Description |
-|---|---|---|---|
-| `GITLAB_HOST` | Your value | GitLab host, runner host, OIM | IP address or host name of the GitLab server. The certificate file names and the URL must match it. |
-| `GROUP_NAME` | Sample: `omnia-lab` | GitLab host, runner host, OIM | Name of the GitLab group that holds the Omnia project. Use a valid GitLab group path in lowercase, without spaces. It must equal `gitlab_project_namespace`. |
-| `OIM_IP` | `<OIM_IP>` | Runner host, OIM | IP address of the OIM. The runner must reach `OIM_IP:8010`. |
-| `GROUP_ID` | From step B3 | Runner host | ID of the group in `GROUP_NAME`. |
-| `TOKEN` | From step B1 | GitLab host | Personal access token. Never store it in a file. |
-
 ## Prerequisites
 
 - **GitLab host:** A RHEL-family Linux host with `dnf`, root access, and the
@@ -56,6 +43,19 @@ before you run the commands.
 - **Air-gapped sites:** Mirror the `gitlab-ee` and `gitlab-runner` RPM packages,
   the `alpine` image that the runner uses, and the helper images that the
   `podman` executor pulls.
+
+### Variables
+
+Set each variable on the host where its commands run. Fill in the empty values
+before you run the commands.
+
+| Variable | Value | Used on | Description |
+|---|---|---|---|
+| `GITLAB_HOST` | Your value | GitLab host, runner host, OIM | IP address or host name of the GitLab server. The certificate file names and the URL must match it. |
+| `GROUP_NAME` | Sample: `omnia-lab` | GitLab host, runner host, OIM | Name of the GitLab group that holds the Omnia project. Use a valid GitLab group path in lowercase, without spaces. It must equal `gitlab_project_namespace`. |
+| `OIM_IP` | `<OIM_IP>` | Runner host, OIM | IP address of the OIM. The runner must reach `OIM_IP:8010`. |
+| `GROUP_ID` | From step B3 | Runner host | ID of the group in `GROUP_NAME`. |
+| `TOKEN` | From step B1 | GitLab host | Personal access token. Never store it in a file. |
 
 ### Certificates
 
@@ -82,7 +82,11 @@ the example, the same `ca.crt` is copied to the runner and to the OIM. You can
 use separate certificates for different connections, if each client receives a
 CA certificate that validates the GitLab server certificate.
 
-## Install GitLab EE
+## Procedure
+
+Complete the following tasks in order. Run each task on the host that its heading names.
+
+### Install GitLab EE
 
 On the GitLab host, as root, add the GitLab package repository and install
 GitLab EE. The installation starts over HTTP. The next section switches it to
@@ -101,7 +105,7 @@ EXTERNAL_URL="http://$GITLAB_HOST" dnf install -y gitlab-ee-<19.6.x-version>
     internal mirror where your site requires it, or download the script and
     review it first.
 
-## Enable HTTPS on GitLab
+### Enable HTTPS on GitLab
 
 Perform these steps on the GitLab host, as root. They install the existing
 server certificate and private key, and switch GitLab to HTTPS.
@@ -141,7 +145,7 @@ server certificate and private key, and switch GitLab to HTTPS.
     GitLab requires authentication. The second command returns
     `Verify return code: 0 (ok)`.
 
-## Create the personal access token and the group
+### Create the personal access token and the group
 
 Perform these steps on the GitLab host.
 
@@ -182,7 +186,7 @@ Perform these steps on the GitLab host.
 Do not create a project. BuildStreaM creates `<GROUP_NAME>/omnia-catalog`
 itself.
 
-## Create and register the group runner
+### Create and register the group runner
 
 Perform these steps on the runner host, as root.
 
@@ -247,7 +251,7 @@ Perform these steps on the runner host, as root.
 
     In the GitLab UI, confirm that the runner is online.
 
-## Configure the OIM
+### Configure the OIM
 
 Perform these steps on the OIM, as root.
 
@@ -311,7 +315,7 @@ ca.crt:      subject=CN=Omnia Lab CA      issuer=CN=Omnia Lab CA
 gitlab.crt:  subject=CN=<GITLAB_HOST>     issuer=CN=Omnia Lab CA
 ```
 
-## Notes
+### Notes
 
 - **Certificate roles:** GitLab uses `gitlab.crt` and `gitlab.key`. The runner
   and the OIM trust `ca.crt`. On the runner the file is named
@@ -326,6 +330,11 @@ gitlab.crt:  subject=CN=<GITLAB_HOST>     issuer=CN=Omnia Lab CA
 - **Alpine image:** The `alpine` image tag must exist in your registry mirror.
   Check it before you register the runner.
 - **Secrets:** Keep the token out of files, shell history, and documents.
+
+## Next steps
+
+- [Configure an External GitLab for BuildStreaM](configure_external_gitlab.md) to configure BuildStreaM, enter the token, and deploy.
+- [Execute Build Pipeline](execute_build_pipeline.md) to build images after the deployment.
 
 ## Troubleshooting
 

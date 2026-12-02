@@ -152,7 +152,7 @@ files, see [Prepare an External GitLab and Runner](prepare_external_gitlab.md).
 
 4. Verify the deployment as described in the next section.
 
-## What BuildStreaM creates in your GitLab
+### What BuildStreaM creates in your GitLab
 
 The `execute` phase creates or sets the following resources.
 
@@ -221,7 +221,16 @@ journal. The journal is on the OIM at the following path, with mode `0600`:
 The journal never contains secret values. Do not edit or delete it. The cleanup
 depends on it.
 
-## Clean up the external GitLab integration
+## Next steps
+
+- [Prepare an External GitLab and Runner](prepare_external_gitlab.md) for an
+  example of the GitLab-side preparation.
+- [Execute Build Pipeline](execute_build_pipeline.md) to build images.
+- [BuildStreaM configuration](../../Reference/Configuration/build_stream_config.md)
+  for every parameter.
+- [Clean up the external GitLab integration](#clean-up-the-external-gitlab-integration) when you no longer need the integration.
+
+### Clean up the external GitLab integration
 
 Use the cleanup to remove the Omnia integration from your GitLab. BuildStreaM
 runs the GitLab cleanup that matches `gitlab_mode`. The `gitlab_mode` value must
@@ -315,11 +324,3 @@ summary states whether the project was deleted or preserved.
   certificate that `BSM_API_CERT` holds.
 - **Cleanup reports that the journal is unreliable:** Review the listed CI/CD
   variables in the project and remove the Omnia variables by hand.
-
-## Next steps
-
-- [Prepare an External GitLab and Runner](prepare_external_gitlab.md) for an
-  example of the GitLab-side preparation.
-- [Execute Build Pipeline](execute_build_pipeline.md) to build images.
-- [BuildStreaM configuration](../../Reference/Configuration/build_stream_config.md)
-  for every parameter.
