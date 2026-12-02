@@ -20,8 +20,8 @@ steps, continue with [Configure an External GitLab for BuildStreaM](configure_ex
 !!! note
 
     The steps on this page were validated by the Omnia engineering team in a
-    laboratory with GitLab EE 19.6 and GitLab Runner 19.5. BuildStreaM accepts
-    GitLab 17.x, 18.x, and 19.x. The commands for GitLab, GitLab Runner, and the
+    laboratory with GitLab EE 19.6 and GitLab Runner 19.5. BuildStreaM requires
+    GitLab 17.x or later. The commands for GitLab, GitLab Runner, and the
     operating system are examples. Check them against the documentation of the
     versions that you install.
 
@@ -167,8 +167,7 @@ Perform these steps on the GitLab host.
     Save the printed value as `TOKEN`. Let GitLab generate the token. Do not
     build a token by hand.
 
-2. Check the GitLab version and the token. The version must be 17.x, 18.x, or
-   19.x.
+2. Check the GitLab version and the token. The version must be 17.x or later.
 
     ```bash title="Run on: GitLab host"
     export GL=https://$GITLAB_HOST CA=/root/gitlab-certs/ca.crt TOKEN=<paste-token> GROUP_NAME=omnia-lab
@@ -300,7 +299,7 @@ Run the following checks before you deploy BuildStreaM.
 |---|---|---|
 | 1 | `curl --cacert ... https://$GITLAB_HOST/api/v4/version` on the GitLab host and on the OIM | `401`, not a TLS error |
 | 2 | `openssl s_client ... \| grep "Verify return code"` | `0 (ok)` |
-| 3 | `GET /api/v4/version` with `TOKEN` | Version 17.x, 18.x, or 19.x |
+| 3 | `GET /api/v4/version` with `TOKEN` | Version 17.x or later |
 | 4 | Group `GROUP_NAME` exists | The response of `GET /api/v4/groups?search=$GROUP_NAME` lists it |
 | 5 | Runner `omnia-ext-runner` | Online in the UI, and `gitlab-runner verify` passes |
 | 6 | Runner host to `OIM_IP:8010` | Reachable |
@@ -338,13 +337,6 @@ gitlab.crt:  subject=CN=<GITLAB_HOST>     issuer=CN=Omnia Lab CA
 
 ## Troubleshooting
 
-- **The runner does not pick up jobs:** Confirm that the runner is online, is
-  not paused, and has **Run untagged jobs** selected.
-- **Jobs fail with a TLS error against GitLab:** Confirm that
-  `/etc/gitlab-runner/certs/<GITLAB_HOST>.crt` contains `ca.crt`, and that the
-  file name matches the host name or IP address in the GitLab URL.
-- **Jobs cannot reach the BuildStreaM API:** Confirm that the runner host
-  reaches `OIM_IP:8010`.
 - **BuildStreaM rejects the CA file:** Confirm that the file is owned by root,
   has mode `0644` or stricter, contains certificates only, and is 1 MiB or
   smaller.

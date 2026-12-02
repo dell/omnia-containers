@@ -125,11 +125,17 @@ or invalid, the GitLab and combined cleanups fail and remove nothing.
 !!! danger
 
     In `external` mode, if the setup journal shows that Omnia created the
-    project, the cleanup permanently deletes the project from your GitLab,
-    together with its repository files and CI/CD variables. A project that
-    Omnia adopted, the group, and your runner are kept. Back up anything that
+    project, the cleanup permanently deletes only that project from your GitLab,
+    together with its repository files and CI/CD variables. The cleanup does
+    not delete the group. A project that Omnia adopted, the group, and your
+    runner are kept. Back up anything that
     you need from the project before you continue. For the complete behavior,
     see [Clean up the external GitLab integration](../HowTo/build_stream/configure_external_gitlab.md#clean-up-the-external-gitlab-integration).
+
+Earlier releases used one generic `cleanup_gitlab` tag. Because BuildStreaM now
+supports two GitLab modes, the GitLab cleanup has one tag for each mode,
+`cleanup_hosted_gitlab` and `cleanup_external_gitlab`. The `gitlab_mode` value in
+`build_stream_config.yml` selects the cleanup that runs.
 
 To run only part of the cleanup, use one of these tags. Run one tag at a time.
 

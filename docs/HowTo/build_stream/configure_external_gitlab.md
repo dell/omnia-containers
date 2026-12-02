@@ -23,8 +23,7 @@ For the hosted deployment, see [BuildStreaM](index.md).
 - Prepare the base domains and the OIM as described in
   [BuildStreaM](index.md#procedure), steps 1 and 2.
 - A GitLab Community Edition (CE) or Enterprise Edition (EE) instance, version
-  17.x, 18.x, or 19.x. The OIM must reach it over HTTPS. BuildStreaM rejects
-  any other major version.
+  17.x or later. The OIM must reach it over HTTPS.
 - A GitLab group (namespace) for the project, for example
   `infra/omnia-builds`. A personal user namespace is not accepted.
 - A GitLab user that has the Owner or Maintainer role on the group and the
@@ -33,7 +32,7 @@ For the hosted deployment, see [BuildStreaM](index.md).
 - A personal access token for that user with the `api` and `write_repository`
   scopes. The token can contain only letters, digits, underscores, periods, and
   hyphens, and must be 8 to 512 characters long.
-- A GitLab runner that is available to the project. The runner can be
+- A GitLab runner that is available to the project and whose status is online. The runner can be
   project-scoped, group-scoped, or instance-scoped. The runner must meet these
   requirements:
 
@@ -167,10 +166,11 @@ The `execute` phase creates or sets the following resources.
 !!! warning
 
     The project stores your Omnia input files, which include the network,
-    security, storage, and PXE mapping files, and the BuildStreaM API password
-    as a masked variable. Anyone with access to the project can read the input
-    files. Keep `gitlab_project_visibility` at `private`, and restrict access to
-    the project to the administrators of your Omnia environment.
+    security, storage, and PXE mapping files. The input files contain no
+    secrets. The project also holds the BuildStreaM API password as a masked
+    variable. Anyone with access to the project can read the input files. Keep
+    `gitlab_project_visibility` at `private`, and restrict access to the project
+    to the administrators of your Omnia environment.
 
 If a project named `omnia-catalog` already exists in the group, BuildStreaM
 adopts it only when its description contains the marker
@@ -240,12 +240,13 @@ nothing.
 !!! danger
 
     If the setup journal shows that BuildStreaM created the project, the
-    cleanup permanently deletes the project, together with its repository
+    cleanup permanently deletes only that project, together with its repository
     files, the Omnia CI/CD variables, the `omnia-ci` token, the trigger, and the
-    branch protection. Back up anything that you need from the project before
-    you continue.
+    branch protection. The cleanup does not delete the group. Back up anything
+    that you need from the project before you continue.
 
-BuildStreaM never changes the group, the namespace, or your runner. A project
+The cleanup deletes only the project that Omnia deployed inside the group. It
+never deletes or changes the group, the namespace, or your runner. A project
 that BuildStreaM adopted is kept, and the cleanup removes only the resources
 that the journal records as created.
 
@@ -304,7 +305,7 @@ summary states whether the project was deleted or preserved.
 - **GitLab is not reachable:** Verify that the OIM reaches the URL over HTTPS.
   BuildStreaM retries three times before it fails. Review the error detail
   that the failure reports.
-- **The GitLab version is not supported:** Use GitLab 17.x, 18.x, or 19.x.
+- **The GitLab version is not supported:** Use GitLab 17.x or later.
 - **The token is missing scopes:** Create the token again with the `api` and
   `write_repository` scopes, and enter it with the credentials step.
 - **The token user needs the Owner or Maintainer role:** Grant the user the
@@ -314,13 +315,8 @@ summary states whether the project was deleted or preserved.
   by Omnia. Change `gitlab_project_name` or `gitlab_project_namespace`. You
   can also add the marker `managed-by:omnia-buildstream` to the project
   description if Omnia must adopt the project.
-- **No online runner is found:** Register a runner that is available to the
-  project, and confirm that it is online. A project, group, or instance runner
-  is accepted.
-- **Pipeline jobs stay pending or fail at `apk add`:** Confirm that the runner
-  is not paused, runs jobs without tags, and uses an Alpine-based image.
-- **Pipeline jobs cannot reach the BuildStreaM API:** Confirm that the runner
-  reaches `<build_stream_host_ip>:<build_stream_port>` and trusts the
-  certificate that `BSM_API_CERT` holds.
+- **No online runner is found:** Provide a runner that is available to the
+  project and whose status is online. A project, group, or instance runner is
+  accepted.
 - **Cleanup reports that the journal is unreliable:** Review the listed CI/CD
   variables in the project and remove the Omnia variables by hand.

@@ -75,7 +75,7 @@ message `gitlab_mode must be 'hosted' or 'external'.`
 |---|---|
 | `gitlab_mode` | `hosted`: Omnia installs GitLab CE and a runner on `gitlab_host`. `external`: Omnia connects to your GitLab through its REST API and does not install GitLab or a runner. |
 | `gitlab_host` | IP address of the server on which Omnia installs GitLab. Required for `hosted`. |
-| `gitlab_external_url` | HTTPS URL of your GitLab instance, for example `https://gitlab.example.com`. The URL can include a port and a path. The instance must run GitLab 17.x, 18.x, or 19.x. |
+| `gitlab_external_url` | HTTPS URL of your GitLab instance, for example `https://gitlab.example.com`. The URL can include a port and a path. The instance must run GitLab 17.x or later. |
 | `gitlab_project_namespace` | GitLab group path in which BuildStreaM creates the project, for example `infra/omnia-builds`. The group must exist. The token user needs the Owner or Maintainer role on it and the right to create projects in it. |
 | `gitlab_ca_cert_path` | Path to a PEM bundle of CA certificates that BuildStreaM uses for its own HTTPS calls to your GitLab. The file must exist, contain certificates and no private key, be 1 MiB or smaller, and be owned by root with mode `0644` or stricter. When you omit it, BuildStreaM uses the system trust store. Configure the same CA on your runner yourself. |
 

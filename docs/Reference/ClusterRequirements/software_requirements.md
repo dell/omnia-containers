@@ -126,7 +126,7 @@ This section outlines the key software and repository requirements for the compo
 - In `hosted` mode, a dedicated node is required for BuildStreaM GitLab deployment.
 - The node must have sufficient system resources for BuildStreaM (minimum 4 GB RAM, 2 CPU cores, 20GB free disk space)
 - In `hosted` mode, GitLab requires a minimum of 2 CPU cores. More cores may be needed for production workloads.
-- Network connectivity for GitLab services. In `external` mode, the OIM and the runner need network connectivity to your GitLab, which must run version 17.x, 18.x, or 19.x. See [Configure an External GitLab for BuildStreaM](../../HowTo/build_stream/configure_external_gitlab.md).
+- Network connectivity for GitLab services. In `external` mode, the OIM and the runner need network connectivity to your GitLab, which must run version 17.x or later. See [Configure an External GitLab for BuildStreaM](../../HowTo/build_stream/configure_external_gitlab.md).
 - Ensure that Omnia BuildStreaM container, PostgreSQL container, and Playbook Watcher service are deployed on the OIM node. See [Prepare the Omnia Infrastructure Manager](../../HowTo/main/setup_oim.md).
 
 !!! info

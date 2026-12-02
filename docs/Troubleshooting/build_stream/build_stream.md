@@ -412,7 +412,7 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
     - `gitlab_project_namespace '<value>' is invalid.`: The value is not a GitLab group path.
     - A message about the CA certificate file: The file at `gitlab_ca_cert_path` does not exist, is larger than 1 MiB, is not PEM text, contains a private key, is not owned by root, or has a mode less strict than `0644`.
     - `External GitLab is not reachable or returned an error`: The OIM cannot connect to the URL. BuildStreaM retries three times, after 5, 15, and 45 seconds.
-    - `GitLab version <version> is not supported.`: The instance does not run 17.x, 18.x, or 19.x.
+    - `GitLab version <version> is not supported.`: The instance runs a GitLab version that BuildStreaM does not accept. Use GitLab 17.x or later.
     - `gitlab_api_token is missing required scope(s)`: The token lacks the `api` or `write_repository` scope.
     - `The gitlab_api_token user needs the Owner or Maintainer role on namespace '<namespace>'.`: The token user has a lower role on the group.
     - `Namespace '<namespace>' was not found or is not visible to the token user.`: The group does not exist, is not visible to the token user, or is a personal namespace.
@@ -430,7 +430,7 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
 
     3. For a connection error, confirm that the OIM reaches the GitLab URL over HTTPS. Then confirm that the CA bundle validates the GitLab server certificate.
 
-    4. For a version, scope, role, or namespace error, use GitLab 17.x, 18.x, or 19.x. Create the token again with the `api` and `write_repository` scopes. Grant the token user the Owner or Maintainer role on an existing group.
+    4. For a version, scope, role, or namespace error, use GitLab 17.x or later. Create the token again with the `api` and `write_repository` scopes. Grant the token user the Owner or Maintainer role on an existing group.
 
     5. For an empty token, run the credentials step and enter the token:
 
@@ -441,7 +441,7 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
 
     6. For a project name collision, change `gitlab_project_name` or `gitlab_project_namespace`. You can also add the marker `managed-by:omnia-buildstream` to the project description if Omnia must adopt the project.
 
-    7. For a missing runner, register a runner that is available to the project, project-scoped, group-scoped, or instance-scoped, and confirm that it is online.
+    7. For a missing runner, provide a runner that is available to the project and whose status is online. A project, group, or instance runner is accepted.
 
     8. Run the `execute` phase again:
 
@@ -451,31 +451,6 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
         ```
 
     If a setup step fails, BuildStreaM rolls back the resources that it created in that run.
-
-## External GitLab Pipeline Jobs Stay Pending or Fail
-
-???+ note "Symptom"
-
-    In the project on your GitLab, pipeline jobs stay pending, fail at `apk add`, fail with a TLS error, or cannot reach the BuildStreaM API.
-
-??? note "Cause"
-
-    - The runner is paused or does not run jobs that have no tags. The BuildStreaM pipelines use no tags. BuildStreaM checks only that an online runner exists.
-    - The runner does not use an Alpine-based image. The pipeline scripts run `apk add`.
-    - The runner does not trust the CA that signed the GitLab server certificate.
-    - The runner cannot reach `<build_stream_host_ip>:<build_stream_port>`, or the `BSM_API_CERT` variable does not hold the BuildStreaM certificate.
-
-??? note "Resolution"
-
-    1. In your GitLab, confirm that the runner is online, not paused, and set to run untagged jobs.
-
-    2. Configure the runner to use an Alpine-based image.
-
-    3. Install the CA certificate on the runner host so that the runner trusts your GitLab.
-
-    4. Confirm that the runner host reaches the BuildStreaM API on the OIM.
-
-    For an example runner setup, see [Prepare an External GitLab and Runner](../../HowTo/build_stream/prepare_external_gitlab.md).
 
 ## External GitLab Cleanup Keeps the Setup Journal
 
