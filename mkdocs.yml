@@ -232,6 +232,8 @@ nav:
       - Worker Node VLAN Configuration for iDRAC Telemetry: HowTo/Telemetry/worker_node_vlan_configuration.md
     - BUILDSTREAM:
       - HowTo/build_stream/index.md
+      - Configure External GitLab: HowTo/build_stream/configure_external_gitlab.md
+      - Prepare External GitLab and Runner: HowTo/build_stream/prepare_external_gitlab.md
       - AI-Assisted Catalog Authoring: HowTo/build_stream/ai_catalog_authoring.md
       - Execute Build Pipeline: HowTo/build_stream/execute_build_pipeline.md
       - Execute Deploy Pipeline: HowTo/build_stream/execute_deploy_pipeline.md

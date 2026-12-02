@@ -93,6 +93,9 @@ Use the manual cleanup pipeline to select and delete specific image groups.
     https://<gitlab_host>:<gitlab_https_port>/root/<gitlab_project_name>
     ```
 
+    In `external` mode, use
+    `<gitlab_external_url>/<gitlab_project_namespace>/<gitlab_project_name>`.
+
 2. Navigate to **Build** → **Pipelines**.
 
 3. Click **New Pipeline**.

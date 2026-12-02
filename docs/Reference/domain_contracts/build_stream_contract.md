@@ -65,9 +65,10 @@ $OMNIA_DATA_PATH/build_stream/output/project_default/build_stream_status.yml
 | `overall_status` | The current writer records `prepared` after infrastructure preparation. |
 | `build_stream_host` | Configured BSM host address. |
 | `build_stream_port` | Configured BSM port. |
-| `gitlab_host` | Configured GitLab host. |
-| `gitlab_https_port` | Configured GitLab HTTPS port. |
-| `gitlab_url` | Computed GitLab HTTPS base URL. |
+| `gitlab_mode` | Configured GitLab mode: `hosted` or `external`. |
+| `gitlab_host` | Configured GitLab host. Empty when you do not set it, as in `external` mode. |
+| `gitlab_https_port` | Configured GitLab HTTPS port. The default is `443`. In `external` mode, the port belongs to `gitlab_external_url`. |
+| `gitlab_url` | Computed GitLab base URL. In `hosted` mode, it is `https://<gitlab_host>:<gitlab_https_port>`. In `external` mode, it is the value of `gitlab_external_url`. |
 | `bsm_api_url` | Computed BSM HTTPS base URL. |
 
 The source does not generate `pipeline_status.yml` or
@@ -81,8 +82,10 @@ Pipeline and job results are exposed through GitLab and BSM job state.
 | `omnia_postgres.service` | PostgreSQL state used by BSM. |
 | `omnia_build_stream.service` | BSM FastAPI service. |
 | `playbook-watcher.service` | Executes queued module playbooks. |
-| GitLab project | Contains the catalog, module inputs, and parent/child CI pipeline files. |
-| GitLab runner | Executes the managed build, deploy, and cleanup pipelines. |
+| GitLab project | Contains the catalog, module inputs, and parent/child CI pipeline files. In `external` mode, Omnia creates it in the group that `gitlab_project_namespace` names. |
+| GitLab runner | Executes the managed build, deploy, and cleanup pipelines. In `hosted` mode, Omnia deploys it. In `external` mode, you provide it. |
+| `external_gitlab_journal.json` | `external` mode only. Records the ID of every GitLab resource that Omnia created or adopted, with mode `0600`, in `$OMNIA_DATA_PATH/build_stream/output/project_default/`. It contains no secret values, and the external GitLab cleanup depends on it. |
+| `.gitlab_trigger_token` | `external` mode only. Holds the pipeline trigger token, with mode `0600`, in the same output directory. |
 | `miscellaneous/failed_nodes.json` | Deploy-pipeline retry state when node PXE boot or registration fails. |
 | `cadence_catalog_rhel.json` | Designated catalog for periodic reconciliation and the unified pipeline. |
 
@@ -113,9 +116,15 @@ missing, a dependent job fails before calling its BSM stage API.
 | `validate` | Validates the BuildStreaM domain settings. |
 | `credentials` | Collects or updates BuildStreaM credentials. |
 | `prepare` | Deploys PostgreSQL, BSM, and the playbook watcher. |
-| `execute` | Deploys and configures GitLab CI/CD. |
+| `execute` | In `hosted` mode, deploys and configures GitLab CI/CD. In `external` mode, configures the project, the variables, the trigger, and the pipeline files in your GitLab. |
 | `build` | Runs both `prepare` and `execute`. |
-| `cleanup` | Removes the GitLab and BuildStreaM infrastructure. |
+| `cleanup` | Runs the GitLab cleanup that matches `gitlab_mode`, and then removes BuildStreaM. |
+| `cleanup_hosted_gitlab` | Removes only the GitLab that Omnia deployed. In `external` mode, it only reports that nothing needs cleanup. |
+| `cleanup_external_gitlab` | Removes only the Omnia integration from your GitLab. In `hosted` mode, it only reports that it does not apply. |
+| `cleanup_build_stream` | Removes BuildStreaM, PostgreSQL, and the credentials, without a GitLab cleanup. |
+
+The GitLab cleanup tags require an explicit `gitlab_mode`. When the value is
+missing or invalid, they fail and remove nothing. Run one tag at a time.
 
 ## Related documentation
 

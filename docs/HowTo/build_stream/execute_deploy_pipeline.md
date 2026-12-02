@@ -46,6 +46,9 @@ versioned catalogs are displayed as `<catalog.identifier>-v<catalog.version>`.
     https://<gitlab_host>:<gitlab_https_port>/root/<gitlab_project_name>
     ```
 
+    In `external` mode, use
+    `<gitlab_external_url>/<gitlab_project_namespace>/<gitlab_project_name>`.
+
 2. Update `input/orchestrator/pxe_mapping_file.csv` in the GitLab repository
    and commit the change. The deploy pipeline triggers automatically.
 

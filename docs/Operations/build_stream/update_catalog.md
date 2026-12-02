@@ -18,7 +18,7 @@ only after RPM reconciliation detects package changes.
 
 Complete the following before you update the BuildStreaM catalog:
 
-- **Deploy GitLab for BuildStreaM** -- GitLab must be deployed and configured for BuildStreaM. See [BuildStreaM](../../HowTo/build_stream/index.md).
+- **Deploy or configure GitLab for BuildStreaM** -- GitLab must be deployed (`hosted` mode) or configured (`external` mode) for BuildStreaM. See [BuildStreaM](../../HowTo/build_stream/index.md) and [Configure an External GitLab for BuildStreaM](../../HowTo/build_stream/configure_external_gitlab.md).
 
 - **No conflicting build pipeline** -- The current GitLab configuration allows
   pipelines to run concurrently. Wait for a build using the same catalog or
@@ -51,6 +51,9 @@ procedure used for a manually authored catalog.
     ```text title="GitLab project URL"
     https://<gitlab_host>:<gitlab_https_port>/root/<gitlab_project_name>
     ```
+
+    In `external` mode, use
+    `<gitlab_external_url>/<gitlab_project_namespace>/<gitlab_project_name>`.
 
 2. Navigate to **Code** → **Repository**.
 

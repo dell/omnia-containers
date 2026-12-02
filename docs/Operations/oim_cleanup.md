@@ -41,7 +41,7 @@ virtual environment installed until every required domain cleanup completes.
 
 | Domain | Default cleanup scope |
 |---|---|
-| `build_stream` | Removes GitLab, BuildStreaM services, the watcher, PostgreSQL service, runtime artifacts, and BuildStreaM credentials. PostgreSQL data is preserved by default. |
+| `build_stream` | Runs the GitLab cleanup that matches `gitlab_mode`, and then removes BuildStreaM services, the watcher, the PostgreSQL service, runtime artifacts, and BuildStreaM credentials. In `hosted` mode, the GitLab cleanup removes the GitLab that Omnia installed. In `external` mode, it removes the Omnia integration from your GitLab and deletes the project if Omnia created it. PostgreSQL data is preserved by default. |
 | `telemetry` | Removes all enabled telemetry sources and sinks and deletes the stored telemetry credential file. Source-owned persistent volumes are removed; Kafka, VictoriaMetrics, and VictoriaLogs volumes are preserved by default. |
 | `orchestrator` | Removes enabled OpenCHAMI, OpenLDAP, Slurm, Kubernetes, storage-mount, and generated Orchestrator resources. OpenCHAMI cleanup removes its packages and three persistent service volumes. The workflow prompts independently before deleting Slurm and Kubernetes shared data and removes credentials by default; use `-e cleanup_credentials=false` to preserve them. |
 | `discovery` | Removes the current project's Discovery output contents and credentials while preserving the output directory and other staged inputs. |
@@ -113,8 +113,32 @@ shared virtual environment while another domain cleanup still needs it.
 Skip this section when BuildStreaM was not deployed. The full cleanup removes
 the managed GitLab deployment, BuildStreaM service, watcher, automation
 artifacts, PostgreSQL service, NFS runtime directories, and BuildStreaM
-credentials. Ensure the configured GitLab host is reachable and its stored SSH
-credential is available before starting.
+credentials. In `hosted` mode, ensure the configured GitLab host is reachable
+and its stored SSH credential is available before starting. In `external` mode,
+ensure your GitLab is reachable and the BuildStreaM credential file still
+contains `gitlab_api_token`.
+
+The GitLab cleanup runs first, and it follows the `gitlab_mode` value in
+`build_stream_config.yml`. The value must be set explicitly. When it is missing
+or invalid, the GitLab and combined cleanups fail and remove nothing.
+
+!!! danger
+
+    In `external` mode, if the setup journal shows that Omnia created the
+    project, the cleanup permanently deletes the project from your GitLab,
+    together with its repository files and CI/CD variables. A project that
+    Omnia adopted, the group, and your runner are kept. Back up anything that
+    you need from the project before you continue. For the complete behavior,
+    see [Clean up the external GitLab integration](../HowTo/build_stream/configure_external_gitlab.md#clean-up-the-external-gitlab-integration).
+
+To run only part of the cleanup, use one of these tags. Run one tag at a time.
+
+| Tag | Result |
+|---|---|
+| `cleanup` | Runs the GitLab cleanup for the configured mode, and then the BuildStreaM cleanup. |
+| `cleanup_hosted_gitlab` | Removes only the GitLab that Omnia installed. In `external` mode, it only reports that nothing needs cleanup. |
+| `cleanup_external_gitlab` | Removes only the Omnia integration from your GitLab. In `hosted` mode, it only reports that it does not apply. |
+| `cleanup_build_stream` | Removes BuildStreaM, PostgreSQL, and the credentials, without a GitLab cleanup. Run a GitLab cleanup first, because this tag deletes the credentials that the GitLab cleanup needs. |
 
 PostgreSQL data and volumes are preserved by default:
 
@@ -529,9 +553,13 @@ removed only by the applicable domain cleanup workflow.
 
 - **A domain cleanup fails**: Stop the sequence, correct the reported problem,
   and rerun that domain cleanup before removing its dependencies.
-- **BuildStreaM cannot clean the GitLab host**: Confirm that the configured
-  GitLab host is reachable and that the BuildStreaM credential file still
-  contains the GitLab SSH password.
+- **BuildStreaM cannot clean the GitLab host**: In `hosted` mode, confirm that
+  the configured GitLab host is reachable and that the BuildStreaM credential
+  file still contains the GitLab SSH password.
+- **The external GitLab cleanup reports that it kept the journal**: A GitLab
+  call failed, or the setup journal is unreliable. Correct the cause and run
+  `cleanup_external_gitlab` again. For an unreliable journal, review the
+  CI/CD variables that the warning lists, and remove them by hand.
 - **Orchestrator shared data was preserved unexpectedly**: Only the exact
   response `yes` approves interactive deletion. Rerun with reviewed
   `cleanup_slurm` and `cleanup_k8s` values when a noninteractive decision is

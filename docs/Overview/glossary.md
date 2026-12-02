@@ -22,7 +22,7 @@ formatting, is also its directory name under `src/` and the value accepted by
 
 **BuildStreaM**
 :   The deployment module identified as `build_stream`. It deploys PostgreSQL, the BuildStreaM Manager
-    API, a playbook-watcher service, GitLab integration, and a managed project
+    API, a playbook-watcher service, GitLab integration, and, in `hosted` mode, a managed project
     runner. A change to the project catalog starts the build pipeline; a change
     to the Orchestrator PXE mapping starts the deploy pipeline. See
     [BuildStreaM](../HowTo/build_stream/index.md). In public-facing text, use

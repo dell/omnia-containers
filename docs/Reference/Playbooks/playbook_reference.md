@@ -42,7 +42,7 @@ for `execute`.
 
 | Deployment module | Executable entry point | Implemented customer operations | Module guidance |
 | --- | --- | --- | --- |
-| BuildStreaM | `src/build_stream/playbooks/build_stream.yml` | `precheck`, `validate`, `credentials`, `prepare`, `execute`, `build`, `cleanup` | [How-to guide](../../HowTo/build_stream/index.md) · [Contract](../domain_contracts/build_stream_contract.md) |
+| BuildStreaM | `src/build_stream/playbooks/build_stream.yml` | `precheck`, `validate`, `credentials`, `prepare`, `execute`, `build`, `cleanup`, `cleanup_hosted_gitlab`, `cleanup_external_gitlab`, `cleanup_build_stream` | [How-to guide](../../HowTo/build_stream/index.md) · [Contract](../domain_contracts/build_stream_contract.md) |
 | Discovery | `src/discovery/playbooks/discovery.yml` | `precheck`, `validate`, `credentials`, `execute`, `cleanup`, `cleanup_credentials` | [How-to guide](../../HowTo/discovery/index.md) · [Contract](../domain_contracts/discovery_contract.md) |
 | Image Build Manager | `src/image_build_manager/playbooks/image_build_manager.yml` | `precheck`, `validate`, `credentials`, `prepare`, `execute`, `build`, `cleanup`, `cleanup_images` | [How-to guide](../../HowTo/image_build_manager/index.md) · [Contract](../domain_contracts/image_build_manager_contract.md) |
 | Orchestrator | `src/orchestrator/playbooks/orchestrator.yml` | `precheck`, `validate`, `credentials`, `prepare`, `deploy`, `provision`, `execute`, `validate-deployment`, `pxeboot`, `cleanup`, `cleanup_credentials` | [How-to guide](../../HowTo/orchestrator/index.md) · [Contract](../domain_contracts/orchestrator_contract.md) |
@@ -147,7 +147,7 @@ selected modules have been initialized.
 | Provision the selected node categories | `./omnia.sh --run orchestrator --tags provision` |
 | Deploy enabled telemetry sources and sinks | `./omnia.sh --run telemetry --tags deploy` |
 | Deploy selected Telemetry sinks | `./omnia.sh --run telemetry --tags deploy_sinks -e sinks=kafka,victoria_metrics` |
-| Deploy BuildStreaM infrastructure and GitLab | `./omnia.sh --run build_stream --tags build` |
+| Deploy BuildStreaM infrastructure and deploy or configure GitLab, by `gitlab_mode` | `./omnia.sh --run build_stream --tags build` |
 | Collect logs with Utils | `./omnia.sh --run utils --tags collect` |
 | Back up OIM logs with Utils | `./omnia.sh --run utils --tags backup_oim_logs` |
 | Back up Slurm configuration | `./omnia.sh --run utils --tags slurm_config_backup` |
