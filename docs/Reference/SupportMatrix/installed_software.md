@@ -36,7 +36,7 @@ The tables use the following version semantics:
 || pulp-cli | 0.41.1 | GPL-2.0-only | Command line interface to talk to pulpcore's REST API. |
 || minio | RELEASE.2026-08-04T00-00-00Z | GNU Affero General Public License v3.0 (AGPLv3) | MinIO is a high-performance object storage system compatible with the Amazon S3 API. |
 || s3cmd | Latest | GPL-2.0 | Command-line tool for MinIO S3 operations, installed from EPEL |
-|| regctl | Latest | Apache-2.0 | Registry client downloaded from GitHub releases for OCI image operations |
+|| regctl | v0.11.7 | Apache-2.0 | Registry client downloaded from GitHub releases for OCI image operations |
 || registry | 3.1.2 | Apache-2.0 license | Docker Registry is the official image registry service for storing and distributing Docker images. |
 || PostgreSQL (OpenCHAMI) | 11.5-alpine | PostgreSQL | Stores OpenCHAMI service data. |
 || postgresSQL (BuildStreaM) | 16 | PostgreSQL | PostgreSQL, also known as Postgres, is a free and open-source relational database management system emphasizing extensibility and SQL compliance. |

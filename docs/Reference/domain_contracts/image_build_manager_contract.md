@@ -178,6 +178,26 @@ as `<s3_configurations.endpoint_url>/<artifact-path>`.
 
 `image_build_type` records fixed build provenance. The value is always `image-thrillhouse`. It is an output field only; `image_build_config.yml` no longer accepts an `image_build_type` parameter.
 
+#### `oci` section
+
+Each `functional_group_images` entry can contain an `oci` section. Image Build Manager writes it in every mode for each functional group whose OCI image it packaged in the local registry. An entry has no `oci` section when Image Build Manager did not package the image. An example is a reused image group with no OCI image in the local registry. The optional `external_oci_registry` section of [image_build_config.yml](../Configuration/image_build_manager_config.md#external-oci-registry) controls the push to Harbor. Consumers that read only `kernel`, `initrd`, and `image` are unaffected.
+
+| Field | Type | Purpose |
+|---|---|---|
+| `oci.registry_mode` | string | `external` after a successful push. `local` when no external registry is set or the push failed. |
+| `oci.reference` | string | Local repository reference with the primary tag. |
+| `oci.external_reference` | string | External repository reference with the primary tag. Present only after a successful push. |
+| `oci.digest` | string | Immutable SHA-256 content digest of the image (`sha256:...`). |
+| `oci.push_status` | string | `not_configured`, `pushed`, or `failed`. |
+| `oci.pushed_at` | string | UTC time of a successful push, in the form `YYYY-MM-DDTHH:MM:SSZ`. |
+| `oci.architecture` | string | `amd64` or `arm64`. |
+| `oci.retained` | boolean | `true` when the image still exists in at least one registry after the run. |
+| `oci.tags` | list | The OS-version tag, the release tag, and, in catalog mode, the catalog-digest tag. |
+| `oci.annotations` | map | Provenance annotations: `org.opencontainers.image.source`, `org.opencontainers.image.revision`, `org.opencontainers.image.created`, `org.opencontainers.image.version`, `org.opencontainers.image.vendor`, `io.dell.omnia.functional_group`, `io.dell.omnia.architecture`, `io.dell.omnia.build_job_id`, and `io.dell.omnia.published_by`. |
+| `oci.error` | string | Failure text of up to 300 characters, with the error class. The registry credentials are masked. |
+
+When the push fails, the section reports `registry_mode: local` and `push_status: failed`, and it contains `error`. When packaging itself fails, the section contains only `error`.
+
 ### S3 artifact layouts
 
 Image Thrillhouse publishes:
