@@ -21,7 +21,7 @@ The current entry playbook fixes the project directory to `project_default`.
 | `enable_build_stream` | boolean | Required | None |
 | `build_stream_host_ip` | IPv4 string | Required when enabled | Empty |
 | `build_stream_port` | integer | Required when enabled | `8010` |
-| `gitlab_mode` | string: `hosted` or `external` | Required when BuildStreaM is enabled | None. Set it explicitly. |
+| `gitlab_mode` | string: `hosted` or `external` | Required when BuildStreaM is enabled | — |
 | `gitlab_host` | IPv4 string | Required when `gitlab_mode` is `hosted`. BuildStreaM ignores it, with a warning, when the mode is `external`. | Empty |
 | `gitlab_external_url` | string (HTTPS URL) | Required when `gitlab_mode` is `external` | Empty |
 | `gitlab_project_namespace` | string (GitLab group path) | Required when `gitlab_mode` is `external` | Empty |

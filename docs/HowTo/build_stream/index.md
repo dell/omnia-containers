@@ -72,7 +72,7 @@ If `OMNIA_DATA_PATH` is changed, replace `/opt/omnia` with that value. Use `OMNI
 | `enable_build_stream` | Set to `true` | Enables validation and deployment. |
 | `build_stream_host_ip` | Required | IP address of the OIM host that serves the BSM API. |
 | `build_stream_port` | `8010`; valid range `1`–`65535` | BSM HTTPS port. |
-| `gitlab_mode` | Required; `hosted` or `external` | Selects whether Omnia deploys GitLab (`hosted`) or connects to your GitLab (`external`). The parameter has no default. Existing deployments must add `gitlab_mode: "hosted"`. |
+| `gitlab_mode` | Required; `hosted` or `external` | Selects whether Omnia deploys GitLab (`hosted`) or connects to your GitLab (`external`). Existing deployments must add `gitlab_mode: "hosted"`. |
 | `gitlab_host` | Required when `gitlab_mode` is `hosted` | IP address of the target GitLab host. |
 | `gitlab_external_url` | Required when `gitlab_mode` is `external` | HTTPS URL of your GitLab. |
 | `gitlab_project_namespace` | Required when `gitlab_mode` is `external` | GitLab group in which Omnia creates the project. |

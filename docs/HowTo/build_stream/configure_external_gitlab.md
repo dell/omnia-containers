@@ -86,7 +86,7 @@ files, see [Prepare an External GitLab and Runner](prepare_external_gitlab.md).
 
     | Parameter | Requirement | Description |
     |---|---|---|
-    | `gitlab_mode` | Required | Set to `external`. The parameter has no default. |
+    | `gitlab_mode` | Required | Set to `external`. |
     | `gitlab_external_url` | Required | HTTPS URL of your GitLab instance. A port and a path are allowed. |
     | `gitlab_project_namespace` | Required | GitLab group path in which BuildStreaM creates the project. Use letters, digits, `_`, `.`, `-`, and `/`. |
     | `gitlab_ca_cert_path` | Optional | Path to a PEM CA bundle that BuildStreaM uses for its own HTTPS calls to GitLab. When you omit it, BuildStreaM uses the system trust store. |
