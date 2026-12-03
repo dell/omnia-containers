@@ -9,36 +9,40 @@ This section outlines the key requirements for the Service Kubernetes Cluster us
 
 ## ETCD Storage Configuration
 
-ETCD storage can be configured on local disk or NFS based on the `etcd_on_local_disk` parameter in `omnia_config.yml`. For detailed configuration information, see [Input Parameters for the Cluster](../Configuration/omnia_config.md) and [Set up Service Kubernetes](../../HowTo/orchestrator/deploy_kubernetes.md).
+ETCD storage is on NFS unless you declare a local disk for it. To store ETCD on a local disk, add a `local_storage` entry with `purpose: etcd` to `storage_config.yml`. For the entry fields, see [storage_config.yml](../Configuration/storage_config.md#local-storage). For the deployment procedure, see [Set up Service Kubernetes](../../HowTo/orchestrator/deploy_kubernetes.md).
 
-**When etcd_on_local_disk is set to true:**
+**When a `purpose: etcd` entry is declared:**
 
-- ETCD is deployed on the local disk of each Kubernetes service master node.
-- The `/var/lib/etcd` directory is mounted on the selected local disk.
-- **Disk Selection Priority**: The system prioritizes BOSS card (BOSS-N1/N2) if available. If BOSS card is not present, it falls back to SSD or SATA disks.
-- **RAID Configuration**: BOSS cards must have RAID pre-configured (RAID 1 or RAID 10) before deployment. Omnia does not configure RAID automatically.
+- ETCD is deployed on the declared local disk of each Kubernetes control plane node that belongs to the entry's functional groups.
+- Orchestrator creates the filesystem named in `fs_type` on the disk and mounts it at `/var/lib/etcd`.
+- **Disk selection:** The entry names the disk type (`boss`, `hdd`, `ssd`, or `nvme`). Use `node_overrides` with a disk serial number or WWN to select a specific disk on a node.
+- **RAID configuration:** Omnia does not configure RAID. Configure RAID on the disk, such as a BOSS card, before deployment.
 - Minimum disk size of 20 GB is recommended for ETCD data partition.
 
 !!! warning
 
-    Migration from NFS to local disk is not supported during upgrades. The `etcd_on_local_disk` configuration is only applicable for fresh installations.
+    Migration from NFS to local disk is not supported during upgrades. Declare the ETCD local disk only for fresh installations.
 
-**When etcd_on_local_disk is set to false:**
+**When no `purpose: etcd` entry is declared:**
 
 - ETCD storage is provisioned using NFS.
 - No local disk configuration is performed for ETCD.
 - Ensure the NFS server is reachable and has sufficient storage for ETCD data.
 
+!!! note
+
+    The `etcd_on_local_disk` parameter in `omnia_config.yml` has been removed. If it is present in `omnia_config.yml`, input validation fails with the message `'etcd_on_local_disk' was removed. Declare the etcd disk with a local_storage entry with purpose 'etcd' in storage_config.yml.` Delete the parameter. To keep ETCD on a local disk, declare a `purpose: etcd` entry in `storage_config.yml`. To keep ETCD on NFS, declare no such entry.
+
 !!! important
 
-    You must set `etcd_on_local_disk: false` in the `service_k8s_cluster` entry of `omnia_config.yml` before you deploy Omnia through BuildStreaM. The supplied sample sets this parameter to `true`, and you must change it yourself. For the procedure, see [Path D: BuildStreaM Automated Deployment](../../GetStarted/buildstream_deployment.md).
+    Before you deploy Omnia through BuildStreaM, make sure that `storage_config.yml` has no `purpose: etcd` entry, unless every Kubernetes control plane node has the declared ETCD disk. The supplied sample ships the `local_storage` section commented out, so ETCD uses NFS by default. For the procedure, see [Path D: BuildStreaM Automated Deployment](../../GetStarted/buildstream_deployment.md).
 
 **Hardware Prerequisites for Local Disk Deployment:**
 
-- Dell BOSS Card (BOSS-N1/N2) with pre-configured RAID 1 or RAID 10, OR
-- Ensure virtual disk is configured on all the nodes if SSD or SATA enabled and if BOSS is not available
+- A dedicated, unused local disk on every control plane node in the entry's functional groups, of the declared `disk_type`. The disk must not be a system disk, and it must not already be mounted or carry a filesystem signature.
+- Pre-configured RAID on the disk, such as RAID 1 or RAID 10 on a Dell BOSS card, if you require it. Omnia does not configure RAID automatically.
 - Minimum disk size of 20 GB for ETCD data partition
-- **RAID Configuration:** RAID must be pre-configured on BOSS cards before deployment (Omnia does not configure RAID automatically). **This applies to SSD or SATA disks as well.**
+- The ETCD disk and the Kafka disk must be separate disks. See [Configure Kafka on Local Storage](../../HowTo/orchestrator/configure_kafka_local_storage.md).
 
 ## Shared Storage Requirements
 

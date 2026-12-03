@@ -68,6 +68,36 @@ conditional credentials in the encrypted project
 `telemetry_credentials.yml` file.
 
 
+## Kafka on local storage
+
+By default, Kafka uses the cluster default StorageClass. To place every Kafka
+volume on local disks of the service Kubernetes worker nodes, set
+`kafka_on_local_disk: true` under `telemetry_sinks.kafka`:
+
+```yaml title="File: <OMNIA_DATA_PATH>/telemetry/input/<OMNIA_PROJECT_NAME>/telemetry_config.yml"
+telemetry_sinks:
+  kafka:
+    kafka_on_local_disk: true
+    two_node_opt_in: false
+    persistence_size: "8Gi"
+```
+
+| Parameter | Default | Description |
+|---|---|---|
+| `kafka_on_local_disk` | `false` | `true` places the 3 broker and 3 controller volumes on the `omnia-kafka-local` StorageClass. Kafka pods run only on nodes labelled `omnia.dell.com/kafka-storage=true`. Requires a `purpose: kafka` entry under `local_storage` in `storage_config.yml`. If a check fails, Telemetry stops before it deploys Kafka and never falls back to the default StorageClass. |
+| `two_node_opt_in` | `false` | `true` allows Kafka on exactly two Kafka-labelled nodes. Use it for proof of concept only: losing one node can stop producers or the controller quorum. Ignored when three or more nodes carry the label. |
+| `persistence_size` | `8Gi` | Requested size of each Kafka volume. With local storage, each Kafka-labelled node needs at least 2 x `persistence_size` free in the `omnia-kafka-vg` volume group (4 x with `two_node_opt_in`), after the TopoLVM reserve. |
+
+!!! important
+
+    Set `kafka_on_local_disk` before the first Kafka deployment. Omnia does not
+    support switching an existing Kafka cluster between the default StorageClass
+    and local storage. Three Kafka-labelled nodes are supported, and four are
+    recommended so that one node is a spare.
+
+For the full procedure, see
+[Configure Kafka on Local Storage](../../HowTo/orchestrator/configure_kafka_local_storage.md).
+
 ## Usage example
 
 Resolve the component paths from `/etc/omnia/omnia.env` and replace the
@@ -141,6 +171,8 @@ telemetry_sinks:
     additional_log_write_endpoints: []
 
   kafka:
+    kafka_on_local_disk: false
+    two_node_opt_in: false
     persistence_size: "8Gi"
     log_retention_hours: 168
     log_retention_bytes: -1

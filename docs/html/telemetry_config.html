@@ -1088,6 +1088,50 @@
                         <div class="omnia-indent"></div>
                         <div class="omnia-indent"></div>
                         <div class="omnia-cell">
+                            <div class="ansibleOptionAnchor" id="parameter-telemetry_sinks/kafka/kafka_on_local_disk"></div>
+                            <p class="omnia-title" id="module-parameter-telemetry-sinks-kafka-kafka-on-local-disk">
+                                <strong>kafka_on_local_disk</strong>
+                            </p>
+                            <p class="omnia-type-line"><span class="omnia-type">boolean</span></p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="omnia-indent-desc"></div>
+                        <div class="omnia-indent-desc"></div>
+                        <div class="omnia-cell">
+                            <p>Places every Kafka persistent volume claim on the Orchestrator Kafka StorageClass <code class="docutils literal notranslate"><span class="pre">omnia-kafka-local</span></code> (TopoLVM local disks). Kafka pods run only on nodes labelled <code class="docutils literal notranslate"><span class="pre">omnia.dell.com/kafka-storage=true</span></code>. Requires a <code class="docutils literal notranslate"><span class="pre">purpose: kafka</span></code> entry under <code class="docutils literal notranslate"><span class="pre">local_storage</span></code> in <code class="docutils literal notranslate"><span class="pre">storage_config.yml</span></code>.</p>
+                            <p>When <code class="docutils literal notranslate"><span class="pre">false</span></code>, Kafka uses the cluster default StorageClass.</p>
+                            <p>Set this value before the first Kafka deployment. Switching an existing Kafka cluster between storage types is not supported.</p>
+                            <p><b>Default:</b> <code class="docutils literal notranslate"><span class="pre">false</span></code></p>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="row-even">
+                    <td>
+                        <div class="omnia-indent"></div>
+                        <div class="omnia-indent"></div>
+                        <div class="omnia-cell">
+                            <div class="ansibleOptionAnchor" id="parameter-telemetry_sinks/kafka/two_node_opt_in"></div>
+                            <p class="omnia-title" id="module-parameter-telemetry-sinks-kafka-two-node-opt-in">
+                                <strong>two_node_opt_in</strong>
+                            </p>
+                            <p class="omnia-type-line"><span class="omnia-type">boolean</span></p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="omnia-indent-desc"></div>
+                        <div class="omnia-indent-desc"></div>
+                        <div class="omnia-cell">
+                            <p>Allows Kafka on exactly two Kafka-labelled nodes. Use this setting for proof-of-concept environments only. Losing one node can stop producers or the controller quorum. The value is ignored when three or more nodes carry the Kafka label.</p>
+                            <p><b>Default:</b> <code class="docutils literal notranslate"><span class="pre">false</span></code></p>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="row-even">
+                    <td>
+                        <div class="omnia-indent"></div>
+                        <div class="omnia-indent"></div>
+                        <div class="omnia-cell">
                             <div class="ansibleOptionAnchor" id="parameter-telemetry_sinks/kafka/topic_partitions"></div>
                             <p class="omnia-title" id="module-parameter-telemetry-sinks-kafka-topic-partitions">
                                 <strong>topic_partitions</strong>

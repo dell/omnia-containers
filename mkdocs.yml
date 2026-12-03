@@ -204,6 +204,7 @@ nav:
       - Configure PXE Boot: HowTo/orchestrator/configure_pxe_boot.md
       - Configure Storage: HowTo/orchestrator/configure_storage.md
       - Deploy PowerScale CSI: HowTo/orchestrator/deploy_powerscale_csi.md
+      - Configure Kafka on Local Storage: HowTo/orchestrator/configure_kafka_local_storage.md
       - Configure Kubernetes HA: HowTo/orchestrator/configure_kubernetes_ha.md
       - Configure Kernel Version Override: HowTo/orchestrator/configure_kernel_version_override.md
       - Configure Slurm: HowTo/orchestrator/configure_slurm.md
@@ -343,6 +344,7 @@ nav:
       - Retry Pipelines: Operations/build_stream/retry_pipelines.md
     - Diagnostics:
       - Log Management: Operations/log_management.md
+      - Kafka Local Storage Runbook: Operations/kafka_local_storage_runbook.md
     - Best Practices Checklist: Operations/best_practices_checklist.md
   - Troubleshooting:
     - Troubleshooting/index.md
