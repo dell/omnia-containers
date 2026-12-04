@@ -15,7 +15,7 @@ Telemetry stack.
 | `kafkapump` | `kafkapump` | `1.4` | Dell iDRAC Telemetry Reference Tools |
 | `victoriapump` | `victoriapump` | `1.4` | Dell iDRAC Telemetry Reference Tools |
 | `telemetry-receiver` | `idrac_telemetry_receiver` | `1.4` | Dell iDRAC Telemetry Reference Tools |
-| `ldms` | `ldms` | `1.2` | The LDMS Containerfile in the Telemetry source tree |
+| `ldms` | `ldms` | `1.3` | The LDMS Containerfile in the Telemetry source tree |
 
 The three iDRAC images use a shared checkout of
 `https://github.com/dell/iDRAC-Telemetry-Reference-Tools.git` at commit
@@ -25,7 +25,10 @@ present.
 
 The LDMS image uses a multi-stage build based on Ubuntu 26.04. It builds
 `libserdes` and OVIS LDMS `v4.5.3`, installs LDMS under `/opt/ovis-ldms`, and
-copies the prepared runner filesystem into the final image.
+copies the prepared runner filesystem into the final image. The image runs as
+the non-root user `ldms` (UID and GID `10001`). This value is fixed in the
+image and must match the user ID that the LDMS deployment uses, so do not
+change it when you build a custom image.
 
 The builder loads images into the local Podman image store by default. It can
 instead use Docker Buildx to load images locally or push them to a registry.
@@ -79,7 +82,7 @@ Parameters follow the selector and use `key=value` syntax:
 | `kafkapump_tag` | Image tag | `1.4` | Sets the Kafka pump tag. |
 | `victoriapump_tag` | Image tag | `1.4` | Sets the VictoriaMetrics pump tag. |
 | `telemetry_receiver_tag` | Image tag | `1.4` | Sets the iDRAC telemetry receiver tag. |
-| `ldms_tag` | Image tag | `1.2` | Sets the LDMS tag. |
+| `ldms_tag` | Image tag | `1.3` | Sets the LDMS tag. |
 
 Docker builds target `linux/amd64`. With `build_action=load`, Docker uses
 `docker buildx build --no-cache --load`. With `build_action=push`, it uses
@@ -150,8 +153,8 @@ Docker builds target `linux/amd64`. With `build_action=load`, Docker uses
 
     | Build mode | Expected images with default values |
     |------------|-------------------------------------|
-    | Podman or Docker with `build_action=load` | `kafkapump:1.4`, `victoriapump:1.4`, `idrac_telemetry_receiver:1.4`, and `ldms:1.2` in the selected local image store |
-    | Docker with `build_action=push` | `docker.io/dellhpcomniaaisolution/kafkapump:1.4`, `docker.io/dellhpcomniaaisolution/victoriapump:1.4`, `docker.io/dellhpcomniaaisolution/idrac_telemetry_receiver:1.4`, and `docker.io/dellhpcomniaaisolution/ldms:1.2` in the registry |
+    | Podman or Docker with `build_action=load` | `kafkapump:1.4`, `victoriapump:1.4`, `idrac_telemetry_receiver:1.4`, and `ldms:1.3` in the selected local image store |
+    | Docker with `build_action=push` | `docker.io/dellhpcomniaaisolution/kafkapump:1.4`, `docker.io/dellhpcomniaaisolution/victoriapump:1.4`, `docker.io/dellhpcomniaaisolution/idrac_telemetry_receiver:1.4`, and `docker.io/dellhpcomniaaisolution/ldms:1.3` in the registry |
 
     A custom `registry` replaces the default registry prefix, and a custom tag
     replaces the corresponding default tag. The push flow also publishes
@@ -168,7 +171,7 @@ Docker builds target `linux/amd64`. With `build_action=load`, Docker uses
       kafkapump:1.4 \
       victoriapump:1.4 \
       idrac_telemetry_receiver:1.4 \
-      ldms:1.2
+      ldms:1.3
     ```
 
     For a local Docker build, use the same image names with Docker:
@@ -178,7 +181,7 @@ Docker builds target `linux/amd64`. With `build_action=load`, Docker uses
       kafkapump:1.4 \
       victoriapump:1.4 \
       idrac_telemetry_receiver:1.4 \
-      ldms:1.2
+      ldms:1.3
     ```
 
     When only a subset was built or tags were overridden, inspect only those
@@ -205,8 +208,8 @@ Docker builds target `linux/amd64`. With `build_action=load`, Docker uses
   `images.idrac.victoria_pump` in `telemetry_packages.yml`.
 - Be aware of the current LDMS naming difference in the source. The builder
   produces `ldms:<tag>`, while `telemetry_packages.yml` identifies the LDMS
-  sampler as `ubuntu-ldms:1.2` and the LDMS chart values request
-  `docker.io/dellhpcomniaaisolution/ubuntu-ldms:1.2`. The source does not
+  sampler as `ubuntu-ldms:1.3` and the LDMS chart values request
+  `docker.io/dellhpcomniaaisolution/ubuntu-ldms:1.3`. The source does not
   automatically retag or substitute the newly built `ldms` image. Ensure that
   the published image name and the LDMS deployment reference are aligned before
   deploying LDMS.
