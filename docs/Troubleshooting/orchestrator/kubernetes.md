@@ -369,6 +369,22 @@ Issues related to the Kubernetes service cluster, including image pulls, pod sch
        node so it consumes the generated CSI deployment script. Follow the
        deployment guide's maintenance guidance for an existing CSI deployment.
 
+## Kafka Broker Down Because of a Local Disk Failure
+
+- **Symptom:** A Kafka broker pod reports volume I/O errors, or stays in `Pending`
+  after the loss of its local disk.
+- **Resolution:** Check that at least two brokers and two controllers are
+  `Running`:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get pods -n telemetry -l strimzi.io/cluster=kafka
+    ```
+
+    Then follow [Replace a disk on an existing node](../../Operations/kafka_local_storage_runbook.md#replace-a-disk-on-an-existing-node)
+    to fail the broker over to a spare node and replace the disk. For other Kafka
+    local storage errors, see the
+    [Kafka Local Storage Runbook](../../Operations/kafka_local_storage_runbook.md).
+
 !!! info
 
     - [Deploy Kubernetes](../../HowTo/orchestrator/deploy_kubernetes.md) -- Kubernetes cluster setup.

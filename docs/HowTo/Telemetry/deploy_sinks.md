@@ -22,6 +22,10 @@ volumes when they are no longer required.
   `root` and that `kubectl` on the VIP can access the cluster.
 - Ensure that the required sink charts and images are available for the
   configured online or offline installation mode.
+- To deploy Kafka on local disks, complete
+  [Configure Kafka on Local Storage](../orchestrator/configure_kafka_local_storage.md)
+  first. With `kafka_on_local_disk: true`, the Kafka deployment stops if the
+  local storage checks fail.
 - Run `omnia.sh` commands from `<OMNIA_SOURCE_PATH>/src/main`.
 
 ## Procedure

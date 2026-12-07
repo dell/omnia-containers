@@ -173,6 +173,24 @@ To delete a selected sink's persistent volumes as part of cleanup, set
       -e Delete_sinks_volume=true
     ```
 
+### Kafka on local storage
+
+When Kafka runs on local storage (`kafka_on_local_disk: true`), the Kafka cleanup
+behaves as follows:
+
+- By default, the Kafka claims, the volumes, the logical volumes on the nodes,
+  and the `kafka-cluster-id` secret are kept. Deploy Kafka again with
+  `deploy_sinks` to reattach to them.
+- With `Delete_sinks_volume=true`, Telemetry changes the reclaim policy of the
+  Kafka volumes from `Retain` to `Delete`, and then deletes the Kafka claims and
+  volumes. TopoLVM removes the logical volumes on the nodes.
+- Telemetry does not delete remote PowerScale exports for local Kafka volumes.
+
+Run the Telemetry cleanup before the Orchestrator cleanup. Orchestrator
+Kubernetes cleanup refuses to run while any claim uses the `omnia-kafka-local`
+StorageClass, which includes the claims that Telemetry keeps by default. See
+[Kafka Local Storage Runbook](../../Operations/kafka_local_storage_runbook.md#cleanup-order).
+
 ### Clean up sources
 
 Source cleanup removes one Telemetry source without affecting other sources or

@@ -316,7 +316,6 @@ node.
     service_k8s_cluster:
       - cluster_name: service_cluster
         deployment: true
-        etcd_on_local_disk: false
         enable_powerscale_csi: true
         k8s_cni: "calico"
         pod_external_ip_range: "172.16.107.170-172.16.107.200"
