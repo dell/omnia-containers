@@ -38,7 +38,7 @@ $OMNIA_DATA_PATH/image_build_manager/input/$OMNIA_PROJECT_NAME/image_build_confi
 | `external_oci_registry.tag_policy` | string | No | `overwrite` or `fail_if_exists`. Default `overwrite`. See [Tag policy](#tag-policy). |
 | `external_oci_registry.retry_count` | integer | No | 0 through 5. Retries for each transient failure of a registry operation. Default `2`. |
 | `external_oci_registry.timeout_seconds` | integer | No | 30 through 3600 seconds for each registry operation. Default `300`. |
-| `delete_local_registry_images_after_build` | boolean | No | Default `false`. When set to `true` without `external_oci_registry`, validation warns that the OCI image is not retained after the run. |
+| `delete_local_registry_images_after_build` | boolean | No | Default `false`. When set to `true`, the run deletes its local OCI images at the end of the run. See [Local registry cleanup](#local-registry-cleanup). Without `external_oci_registry`, validation warns that the OCI image is not retained after the run. |
 | `local_registry_min_free_gib` | integer | No | 0 through 100000 GiB. Default `20`. A build warns when the local registry volume has less free space. The warning never fails the build. |
 
 Unknown properties are rejected. S3 bucket names are fixed by the source and
@@ -91,7 +91,7 @@ execution-mode or rebuild setting to `build_stream_config.yml`.
 
 ## External OCI registry
 
-When you set `external_oci_registry`, Image Build Manager pushes the OCI image of every functional group to the Harbor project after the build. Without the section, the images stay in the local registry on the OIM. This file holds connection settings only. Image Build Manager requests `oci_registry_username` and `oci_registry_password` and stores them in `image_build_credentials.yml`.
+When you set `external_oci_registry`, Image Build Manager pushes the OCI image of every functional group to the Harbor project after the build. Without the section, the images stay in the local registry on the OIM, unless you enable [local registry cleanup](#local-registry-cleanup). This file holds connection settings only. Image Build Manager requests `oci_registry_username` and `oci_registry_password` and stores them in `image_build_credentials.yml`.
 
 !!! warning "Pushed images expose internal repository URLs"
 
@@ -116,6 +116,25 @@ If the Harbor project enforces tag immutability, a push that rewrites a tag fail
 ### Push failures
 
 A failed push does not fail the build. Image Build Manager keeps the S3 artifacts and the local images, and records the error in the `oci` section of `build_status.yml`. For the procedure and the recovery steps, see [Build OS Images](../../HowTo/image_build_manager/build_images.md#push-images-to-an-external-oci-registry-optional).
+
+## Local registry cleanup
+
+By default, the local registry on the OIM keeps the OCI images of every build. Set `delete_local_registry_images_after_build` to `true` to delete the images of the run from the local registry at the end of the run. Omnia never deletes images in Harbor or artifacts in S3.
+
+The outcome depends on whether you configured Harbor and on the result of the push:
+
+| Case | Local OCI images | `oci.retained` |
+|---|---|---|
+| `external_oci_registry` is not set | Deleted. A warning states that the OCI image is not retained after the run. | `false`, and the `reference` value is absent |
+| `external_oci_registry` is set, and the push of every tag was verified | Deleted. | `true` |
+| `external_oci_registry` is set, and the push failed | Kept. A warning names the retained images. | `true` |
+| Packaging of the image did not complete | Kept. A warning names the retained images. | Not reported (the section holds only `error`) |
+
+The run deletes only the tags that it wrote, and only while a tag still resolves to the image that the run recorded. A tag that another run repointed stays. The run deletes the shared base image only when it deletes every image of the run. Registry garbage collection runs after any deletion. Both happen only when no other Image Build Manager run is active. Otherwise a warning states that both wait for a later build.
+
+The local registry must run with `REGISTRY_STORAGE_DELETE_ENABLED=true`. The registry that Image Build Manager deploys sets this value. Without it, the run deletes nothing and warns you to redeploy the registry with deletion enabled.
+
+A failed delete or a failed garbage collection does not fail the build. An image that Omnia could not delete stays `retained: true`. For the procedure, see [Build OS Images](../../HowTo/image_build_manager/build_images.md#delete-local-registry-images-after-the-build-optional).
 
 ## Related configuration
 

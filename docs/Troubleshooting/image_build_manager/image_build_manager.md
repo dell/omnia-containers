@@ -573,6 +573,33 @@ playbook imports the phase playbooks below `playbooks/build/`,
 
     2. Alternatively, lower `local_registry_min_free_gib` in `image_build_config.yml`.
 
+## Local images are retained although cleanup is enabled
+
+???+ note "Symptom"
+
+    `delete_local_registry_images_after_build` is `true`, and the build log contains a warning about retained local images. The `oci` section of `build_status.yml` reports `retained: true`.
+
+??? note "Cause"
+
+    - `the local registry does not run with REGISTRY_STORAGE_DELETE_ENABLED=true`: The local registry runs without deletion enabled. The run deletes nothing.
+    - `the push of <functional_group> to the external registry did not complete`: The push to Harbor failed, so the run keeps the local images.
+    - `OCI packaging of <functional_group> did not complete`: The image was not packaged, so the run keeps the local images.
+    - `another Image Build Manager run is active`: The run does not delete the shared base image and skips garbage collection. They run after a later build.
+    - `registry garbage collection failed`: The run deleted the images. The next successful run reclaims the blob space.
+    - `Local OCI cleanup of <functional_group> reported`: A delete operation failed, and the images stay in the local registry.
+
+??? note "Resolution"
+
+    1. Read the warning in the build log, and find it in the list of causes.
+
+    2. For a registry without deletion enabled, redeploy the registry with deletion enabled. The `registry.service` that Image Build Manager deploys sets `REGISTRY_STORAGE_DELETE_ENABLED=true`.
+
+    3. For an incomplete push or packaging, fix the cause as described in [An image is not pushed to the external OCI registry](#an-image-is-not-pushed-to-the-external-oci-registry). Then run the build again.
+
+    4. For an active run, wait until the other run finishes, and then run a build again. A run counts as active until its owner file is older than `build_image.build_timeout` plus 600 seconds (7,800 seconds by default).
+
+    5. For a failed delete, remove the images with the `cleanup_images` tag. For the procedure, see [Clean up built images](../../Operations/cleanup_built_images.md).
+
 ## Logs and related information
 
 | Information | Location |
