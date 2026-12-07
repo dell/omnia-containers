@@ -3,9 +3,9 @@
 ## Overview
 
 This runbook covers the Day-2 procedures for Kafka on local storage: finding a
-failed disk, replacing a disk on an existing node, recovering a node that cannot
-reach NFS at boot, and restarting or tearing down Kafka with or without
-preserving its volumes. To set up Kafka local storage, see
+failed disk, failing a broker over to a spare node, replacing a disk on an
+existing node, recovering a node that cannot reach NFS at boot, and restarting
+or tearing down Kafka with or without preserving its volumes. To set up Kafka local storage, see
 [Configure Kafka on Local Storage](../HowTo/orchestrator/configure_kafka_local_storage.md).
 
 !!! important "Day-1 deployment choice only"
@@ -73,12 +73,291 @@ prepared its disk reboots, the node only reattaches the volume group. It never
 wipes, formats, or recreates the disk. If the declared disk is missing at boot,
 the node reports `failed`, changes no disk, and does not receive the Kafka label.
 
+When a Kafka disk fails, use these procedures in order:
+
+| Procedure | Use it to | Reboots the node |
+|---|---|---|
+| [Part A: Fail over to the spare node](#part-a-fail-over-to-the-spare-node) | Restore full Kafka redundancy immediately, before the hardware is repaired. Requires a labelled spare node. | No |
+| [Part B: Replace the disk live](#part-b-replace-the-disk-live) | Prepare the replacement disk on the repaired node and return the node to the cluster as the new spare. This is the default method. | No |
+| [Fallback: Reprovision the node](#fallback-reprovision-the-node) | Recover when the node operating system is compromised or inaccessible, or when Part B cannot reach the node. | Yes |
+
 !!! warning
 
     Data on a failed disk is lost. The Kafka volumes on that disk are lost with
     it. Kafka recovers the data from the replicas on the other nodes. With three
-    Kafka-labelled nodes there is no spare node, so confirm that the other Kafka
+    Kafka-labelled nodes there is no spare node, so Part A does not apply, and the
+    broker stays `Pending` until you prepare a node. Confirm that the other Kafka
     pods are healthy before you continue.
+
+### Safety gates
+
+Before you start Part A or Part B, confirm all of the following:
+
+- At least two Kafka brokers and two controllers are `Running`:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get pods -n telemetry -l strimzi.io/cluster=kafka
+    ```
+
+- The surviving brokers report no under-replicated partitions. Run the command
+  from a Kafka client pod that has the client properties for the TLS listener.
+  Empty output means that no partition is under-replicated:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl exec -n telemetry <kafka_client_pod> -- /bin/bash -c \
+      '/opt/kafka/bin/kafka-topics.sh \
+         --bootstrap-server kafka-kafka-bootstrap.telemetry.svc.cluster.local:9093 \
+         --command-config <client_properties_file> \
+         --describe --under-replicated-partitions'
+    ```
+
+- You recorded the failed node IP address, the failed drive serial number, and
+  the replacement drive serial number in your change record.
+
+### Part A: Fail over to the spare node
+
+Run Part A as soon as a disk fails. The spare node is a node that has the volume
+group `omnia-kafka-vg`, carries the label `omnia.dell.com/kafka-storage=true`, and
+runs no Kafka pod. Part A works on any layout that has a labelled spare, for
+example three active nodes and one spare.
+
+Kafka volumes use local storage with `WaitForFirstConsumer` and node affinity, so
+an existing claim stays bound to the failed host. Deleting the broken claim and
+creating a clean claim lets TopoLVM provision a new volume on the spare node.
+Strimzi then binds the claim and starts the broker, and Kafka replicates the
+missing partition data back from the other brokers. The broker is typically ready
+within 60 to 90 seconds.
+
+1. Stop Kubernetes from using the failed node for Kafka. On the OIM, create the
+   disable marker for the failed node:
+
+    ```bash title="Run on: OIM"
+    touch <nfs_k8s_mount_point>/kafka_disk_mapping/kafka-label-disabled-<failed_node_ip>
+    ```
+
+2. Remove the Kafka label from the failed node. The operating system disk, the
+   network, and the kubelet credentials of the node still work, so run the label
+   step on the node:
+
+    ```bash title="Run on: failed node"
+    /usr/local/bin/local-disk-prep.sh \
+      --label-only \
+      --purpose kafka \
+      --entry <entry_name> \
+      --node <failed_node_ip> \
+      --status-dir <nfs_k8s_mount_point>/kafka_disk_mapping
+    ```
+
+    `<entry_name>` is the `name` of the `purpose: kafka` entry in
+    `storage_config.yml`. If the node is powered off, remove the label from the OIM
+    instead:
+
+    ```bash title="Run on: OIM"
+    kubectl label node <failed_node_ip> omnia.dell.com/kafka-storage-
+    ```
+
+    Confirm that the failed node is no longer listed:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get nodes -l omnia.dell.com/kafka-storage=true
+    ```
+
+3. Confirm that the spare node is ready:
+
+    ```bash title="Run on: spare node"
+    vgs omnia-kafka-vg
+    ```
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get nodes -l omnia.dell.com/kafka-storage=true
+    ```
+
+    If the spare node is not listed, label it:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl label node <spare_node_ip> omnia.dell.com/kafka-storage=true
+    ```
+
+    If the volume group is missing on the spare node, prepare it first with
+    [Part B, step 5](#part-b-replace-the-disk-live).
+
+4. Delete the claim and the pod of the failed broker. Read the claim size first,
+   so that a custom `persistence_size` is preserved:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    export FAILED_POD="<failed_pod>"
+    export PVC_SIZE=$(kubectl get pvc "data-0-${FAILED_POD}" -n telemetry \
+      -o jsonpath='{.spec.resources.requests.storage}')
+    kubectl delete pvc "data-0-${FAILED_POD}" -n telemetry
+    kubectl delete pod "${FAILED_POD}" -n telemetry --force --grace-period=0
+    ```
+
+5. Create a clean claim with the same name. The scheduler and TopoLVM bind it to
+   the labelled node that does not run this pod, which is the spare node:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    if [[ "$FAILED_POD" =~ controller ]]; then export POOL_NAME="controller"; else export POOL_NAME="broker"; fi
+    cat <<EOF | kubectl apply -f -
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kafka
+        app.kubernetes.io/managed-by: strimzi-cluster-operator
+        app.kubernetes.io/name: kafka
+        app.kubernetes.io/part-of: strimzi-kafka
+        strimzi.io/cluster: kafka
+        strimzi.io/component-type: kafka
+        strimzi.io/kind: Kafka
+        strimzi.io/name: kafka-kafka
+        strimzi.io/pool-name: ${POOL_NAME}
+      name: data-0-${FAILED_POD}
+      namespace: telemetry
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: ${PVC_SIZE:-8Gi}
+      storageClassName: omnia-kafka-local
+      volumeMode: Filesystem
+    EOF
+    ```
+
+    In a default deployment, the pod and claim names are:
+
+    | Failed pod | Claim | Pool |
+    |---|---|---|
+    | `kafka-broker-0` | `data-0-kafka-broker-0` | `broker` |
+    | `kafka-broker-1` | `data-0-kafka-broker-1` | `broker` |
+    | `kafka-broker-2` | `data-0-kafka-broker-2` | `broker` |
+    | `kafka-controller-3` | `data-0-kafka-controller-3` | `controller` |
+    | `kafka-controller-4` | `data-0-kafka-controller-4` | `controller` |
+    | `kafka-controller-5` | `data-0-kafka-controller-5` | `controller` |
+
+6. Confirm the failover:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get pvc "data-0-${FAILED_POD}" -n telemetry
+    kubectl get pods -n telemetry -l strimzi.io/cluster=kafka -o wide
+    ```
+
+    The claim is `Bound` on `omnia-kafka-local`, and the pod runs on the spare
+    node and reaches `1/1 Running`. Repeat the check for under-replicated
+    partitions from the safety gates. Empty output confirms that the in-sync
+    replication is restored.
+
+### Part B: Replace the disk live
+
+After a technician replaces the failed drive, prepare only the new drive and
+return the node to the cluster. The node does not reboot and is not reprovisioned.
+The node becomes the new spare if Part A moved its broker, or it rejoins Kafka if
+you skipped Part A.
+
+1. On the repaired node, identify the replacement disk and record its serial
+   number. The new disk must be unused and of the type declared in `disk_type`:
+
+    ```bash title="Run on: repaired node"
+    lsblk -o NAME,SIZE,SERIAL,MODEL,TYPE,FSTYPE
+    ```
+
+2. Update the serial number in the approved disk map on the OIM, and verify the
+   row of the node:
+
+    ```bash title="Run on: OIM"
+    sed -i 's/<old_serial>/<new_serial>/' <nfs_k8s_mount_point>/kafka_disk_mapping/disk-map.approved.json
+    jq '.rows[] | select(.node=="<node_ip>")' <nfs_k8s_mount_point>/kafka_disk_mapping/disk-map.approved.json
+    ```
+
+3. If you select the disk of this node with `node_overrides`, also update `disk_id`
+   in `storage_config.yml`, so that later Orchestrator runs write the same value
+   and do not overwrite the change:
+
+    ```yaml title="File: storage_config.yml"
+        node_overrides:
+          - node: "10.60.0.104"
+            disk_id: "<new_serial_or_wwn>"
+    ```
+
+4. Clear stale signatures on the replacement disk. The script refuses a disk that
+   carries foreign partitions or filesystems:
+
+    ```bash title="Run on: repaired node"
+    vgs <stale_vg> 2>/dev/null && vgchange -an <stale_vg> && vgremove -ff -y <stale_vg>
+    wipefs -af /dev/<new_dev>*
+    partprobe /dev/<new_dev>
+    udevadm settle --timeout=30
+    ```
+
+5. Prepare the disk. The `--marker` option names a file that marks a completed
+   preparation. A marker path that does not exist forces a fresh preparation. The
+   script works only on the one disk that matches the approved serial number. It
+   never changes other disks or other volume groups:
+
+    ```bash title="Run on: repaired node"
+    /usr/local/bin/local-disk-prep.sh \
+      --purpose kafka \
+      --entry <entry_name> \
+      --node <node_ip> \
+      --status-dir <nfs_k8s_mount_point>/kafka_disk_mapping \
+      --map-file <nfs_k8s_mount_point>/kafka_disk_mapping/disk-map.approved.json \
+      --disk-type <disk_type> \
+      --disk-identity <serial_or_wwn> \
+      --volume-group omnia-kafka-vg \
+      --marker /tmp/no_marker
+    ```
+
+    The script resolves the disk, removes an old `omnia-kafka-vg`, creates the
+    physical volume and the volume group, and writes `status-<node_ip>.json` with
+    `"result": "ok"`.
+
+6. Remove the disable marker on the OIM, and restore the label:
+
+    ```bash title="Run on: OIM"
+    rm -f <nfs_k8s_mount_point>/kafka_disk_mapping/kafka-label-disabled-<node_ip>
+    ```
+
+    ```bash title="Run on: repaired node"
+    /usr/local/bin/local-disk-prep.sh \
+      --label-only \
+      --purpose kafka \
+      --entry <entry_name> \
+      --node <node_ip> \
+      --status-dir <nfs_k8s_mount_point>/kafka_disk_mapping
+    ```
+
+7. Verify the repaired node:
+
+    ```bash title="Run on: repaired node"
+    vgs omnia-kafka-vg
+    pvs /dev/<new_dev>
+    ```
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get nodes -l omnia.dell.com/kafka-storage=true
+    kubectl get pods -n telemetry -l strimzi.io/cluster=kafka -o wide
+    ```
+
+    `omnia-kafka-vg` is active on the replacement disk, and the node carries the
+    label `omnia.dell.com/kafka-storage=true`. After Part A, the node runs no Kafka
+    pod and is the spare for the next failure. Confirm that its status is `ok`:
+
+    ```bash title="Run on: OIM"
+    cat <nfs_k8s_mount_point>/kafka_disk_mapping/status-<node_ip>.json
+    ```
+
+If a new drive is not visible in `lsblk` after a hot swap, rescan the SCSI bus on
+the node:
+
+```bash title="Run on: repaired node"
+for h in /sys/class/scsi_host/*; do echo "- - -" > "$h/scan"; done
+udevadm settle --timeout=15
+```
+
+### Fallback: Reprovision the node
+
+Use this method when the node operating system is compromised or inaccessible, or
+when Part B cannot reach the node.
 
 1. Identify the node and the failed disk. See
    [Identify a disk failure from the OIM](#identify-a-disk-failure-from-the-oim).
@@ -150,8 +429,7 @@ label, so Kafka does not use the node.
 
 3. After the export is available, reboot the node.
 4. Confirm that the node status is `ok` and that the node is labelled. See
-   [Replace a disk on an existing node](#replace-a-disk-on-an-existing-node),
-   step 6.
+   [Fallback: Reprovision the node](#fallback-reprovision-the-node), step 6.
 
 If the log reports that the approved disk map cannot be read, is not valid JSON,
 or does not list the node, rewrite the map from the OIM by rerunning the
