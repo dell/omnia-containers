@@ -93,23 +93,27 @@ When a Kafka disk fails, use these procedures in order:
 
 Before you start Part A or Part B, confirm all of the following:
 
-- At least two Kafka brokers and two controllers are `Running`:
+- At least two Kafka brokers and two controllers are `Running` and ready:
 
     ```bash title="Run on: OIM or Kubernetes control plane"
     kubectl get pods -n telemetry -l strimzi.io/cluster=kafka
     ```
 
-- The surviving brokers report no under-replicated partitions. Run the command
-  from a Kafka client pod that has the client properties for the TLS listener.
-  Empty output means that no partition is under-replicated:
+- The Kafka resource reports `Ready: True`:
 
     ```bash title="Run on: OIM or Kubernetes control plane"
-    kubectl exec -n telemetry <kafka_client_pod> -- /bin/bash -c \
-      '/opt/kafka/bin/kafka-topics.sh \
-         --bootstrap-server kafka-kafka-bootstrap.telemetry.svc.cluster.local:9093 \
-         --command-config <client_properties_file> \
-         --describe --under-replicated-partitions'
+    kubectl get kafka kafka -n telemetry
     ```
+
+    When every surviving broker and controller shows `1/1 Running` and Kafka
+    reports `Ready: True`, the Kafka controller quorum is healthy.
+
+    For a partition-level check, review the Kafka partition replication metrics in
+    VictoriaMetrics when the telemetry sinks are active, or run the Kafka
+    command-line tools from a temporary client pod that has the client
+    certificates for the TLS listener. The `kafka-topics.sh` option
+    `--describe --under-replicated-partitions` prints nothing when no partition is
+    under-replicated.
 
 - You recorded the failed node IP address, the failed drive serial number, and
   the replacement drive serial number in your change record.
@@ -243,9 +247,10 @@ within 60 to 90 seconds.
     ```
 
     The claim is `Bound` on `omnia-kafka-local`, and the pod runs on the spare
-    node and reaches `1/1 Running`. Repeat the check for under-replicated
-    partitions from the safety gates. Empty output confirms that the in-sync
-    replication is restored.
+    node and reaches `1/1 Running`. Repeat the health checks from the safety
+    gates: all Kafka pods are `1/1 Running`, and `kubectl get kafka kafka -n telemetry`
+    reports `Ready: True`. Kafka then replicates the missing partition data back
+    to the broker.
 
 ### Part B: Replace the disk live
 
