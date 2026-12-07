@@ -47,7 +47,8 @@ The workflow:
 5. Uploads the kernel, initramfs, and root filesystem artifacts to S3.
 6. Annotates and tags the OCI image of each functional group in the local
    registry. When `external_oci_registry` is set, it also pushes the image to
-   Harbor.
+   Harbor. When `delete_local_registry_images_after_build` is `true`, it then
+   deletes the local OCI images of the run.
 7. Writes `build_status.yml` for the provisioning workflow.
 
 In catalog mode, the workflow maintains a global image-group dictionary for
@@ -531,6 +532,36 @@ A push failure does not fail the build. Image Build Manager keeps the S3 artifac
 
 Local images accumulate while pushes keep failing. To remove them, use the `cleanup_images` tag. For the procedure, see [Clean up built images](../../Operations/cleanup_built_images.md).
 
+### Delete local registry images after the build (optional)
+
+By default, the local registry keeps the OCI images of every build. To free disk space on the OIM, delete the images of a run at the end of the run. The next run pulls or rebuilds the base image.
+
+!!! warning "Without Harbor, the deleted OCI image is not retained"
+
+    When `external_oci_registry` is not set, the run deletes the OCI images of every functional group and no other registry holds them. The boot artifacts in S3 are not affected.
+
+1. Confirm that the local registry deletion is enabled:
+
+    ```bash title="Run on: OIM host"
+    podman inspect --format '{{ .Config.Env }}' registry
+    ```
+
+    The output must contain `REGISTRY_STORAGE_DELETE_ENABLED=true`. Without it, the run deletes nothing and warns you to redeploy the registry with deletion enabled.
+
+2. Set the flag in the staged `image_build_config.yml`:
+
+    ```yaml title="File: /opt/omnia/image_build_manager/input/project_default/image_build_config.yml"
+    delete_local_registry_images_after_build: true
+    ```
+
+3. Validate the inputs as described in step 6 of [Multi-version builds](#multi-version-builds). Without `external_oci_registry`, validation warns that the OCI image is not retained after the run.
+
+4. Run the build as described in step 8 of [Multi-version builds](#multi-version-builds).
+
+At the end of the run, Image Build Manager deletes the local OCI images and records the result in `build_status.yml`. For the outcome of each case, see [Local registry cleanup](../../Reference/Configuration/image_build_manager_config.md#local-registry-cleanup). Harbor images and S3 artifacts remain unchanged.
+
+If the push to Harbor failed, the run keeps the local images and prints a warning that names them. Fix the cause as described in [Recover from a failed push](#recover-from-a-failed-push).
+
 ## Verification
 
 1. Verify the output contract:
@@ -618,7 +649,7 @@ Local images accumulate while pushes keep failing. To remove them, use the `clea
                 - "<release_tag>"
     ```
 
-    Without `external_oci_registry`, the section reports `registry_mode: "local"` and `push_status: "not_configured"`, and it has no `external_reference` or `pushed_at` value. For the complete field list, see the [Image Build Manager domain contract](../../Reference/domain_contracts/image_build_manager_contract.md#oci-section).
+    Without `external_oci_registry`, the section reports `registry_mode: "local"` and `push_status: "not_configured"`, and it has no `external_reference` or `pushed_at` value. When the run deletes the local images without Harbor, `retained` is `false` and `reference` is absent. For the complete field list, see the [Image Build Manager domain contract](../../Reference/domain_contracts/image_build_manager_contract.md#oci-section).
 
     Build an artifact URL by joining the values exactly once:
 
@@ -812,6 +843,10 @@ Local images accumulate while pushes keep failing. To remove them, use the `clea
   and the `oci` section of `build_status.yml` reports `push_status: failed`.
   Read the `error` value for the error class. For the causes and fixes, see
   [An image is not pushed to the external OCI registry](../../Troubleshooting/image_build_manager/image_build_manager.md#an-image-is-not-pushed-to-the-external-oci-registry).
+
+- **Local images are retained although cleanup is enabled**: Read the warning in
+  the build log. For each warning and its fix, see
+  [Local images are retained although cleanup is enabled](../../Troubleshooting/image_build_manager/image_build_manager.md#local-images-are-retained-although-cleanup-is-enabled).
 
 - **A build warns about low registry space**: Free space on the volume that
   holds the local registry data, or lower `local_registry_min_free_gib`. The
