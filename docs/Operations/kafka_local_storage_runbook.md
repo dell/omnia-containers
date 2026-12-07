@@ -108,13 +108,6 @@ Before you start Part A or Part B, confirm all of the following:
     When every surviving broker and controller shows `1/1 Running` and Kafka
     reports `Ready: True`, the Kafka controller quorum is healthy.
 
-    For a partition-level check, review the Kafka partition replication metrics in
-    VictoriaMetrics when the telemetry sinks are active, or run the Kafka
-    command-line tools from a temporary client pod that has the client
-    certificates for the TLS listener. The `kafka-topics.sh` option
-    `--describe --under-replicated-partitions` prints nothing when no partition is
-    under-replicated.
-
 - You recorded the failed node IP address, the failed drive serial number, and
   the replacement drive serial number in your change record.
 
