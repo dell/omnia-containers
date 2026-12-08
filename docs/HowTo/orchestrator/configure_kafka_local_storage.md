@@ -374,6 +374,11 @@ size of the Kafka volumes:
     kubectl get pvc -n telemetry -l strimzi.io/cluster=kafka
     ```
 
+!!! tip
+
+    To expand a single volume online through its PersistentVolumeClaim, see
+    [Expand Kafka volume storage](../../Operations/kafka_local_storage_runbook.md#expand-kafka-volume-storage).
+
 !!! note
 
     The new size must fit in the free space of `omnia-kafka-vg` on every

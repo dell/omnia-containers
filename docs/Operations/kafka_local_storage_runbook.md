@@ -4,7 +4,7 @@
 
 This runbook covers the Day-2 procedures for Kafka on local storage: finding a
 failed disk, failing a broker over to a spare node, replacing a disk on an
-existing node, recovering a node that cannot reach NFS at boot, and restarting
+existing node, expanding Kafka volume storage, recovering a node that cannot reach NFS at boot, and restarting
 or tearing down Kafka with or without preserving its volumes. To set up Kafka local storage, see
 [Configure Kafka on Local Storage](../HowTo/orchestrator/configure_kafka_local_storage.md).
 
@@ -402,6 +402,117 @@ when Part B cannot reach the node.
 7. Confirm that all Kafka pods are `Running` and that all Kafka claims are
    `Bound`. See
    [Verification](../HowTo/orchestrator/configure_kafka_local_storage.md#verification).
+
+## Expand Kafka volume storage
+
+The `omnia-kafka-local` StorageClass supports online volume expansion
+(`allowVolumeExpansion: true`). You can expand a Kafka volume while the broker is
+running, with no pod restart. The data is preserved. You can only increase the
+size of a volume.
+
+This section expands one volume, or a set of volumes, directly through its
+PersistentVolumeClaim (PVC). To change the size of all Kafka volumes through
+`persistence_size` and a Telemetry run instead, see
+[Expand Kafka volumes](../HowTo/orchestrator/configure_kafka_local_storage.md#expand-kafka-volumes).
+
+### Check the free space
+
+The new size must fit in the free space of the volume group `omnia-kafka-vg` on
+the node that hosts the volume.
+
+1. Find the node that hosts the broker or controller:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get pod <pod_name> -n telemetry -o wide
+    ```
+
+2. Check the free space that TopoLVM reports for every Kafka node. The value is in
+   bytes and already excludes the TopoLVM reserve:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get nodes -l omnia.dell.com/kafka-storage=true \
+      -o custom-columns=NODE:.metadata.name,FREE_BYTES:.metadata.annotations.'capacity\.topolvm\.io/omnia-kafka-vg'
+    ```
+
+    To read the free space of the volume group on one node directly:
+
+    ```bash title="Run on: Kafka worker node"
+    vgs omnia-kafka-vg -o vg_name,vg_free
+    ```
+
+### Expand the volumes
+
+Patch the PVC. The patch changes the volume size online and does not change the
+StorageClass.
+
+1. Expand one broker or controller. Replace `<pod_name>` with the pod, for example
+   `kafka-broker-0`, and `<new_size>` with a size larger than the current size,
+   for example `16Gi`:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl patch pvc data-0-<pod_name> -n telemetry \
+      --type merge \
+      -p '{"spec":{"resources":{"requests":{"storage":"<new_size>"}}}}'
+    ```
+
+2. To expand all brokers to the same size, for example from `8Gi` to `16Gi`:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    for broker in kafka-broker-0 kafka-broker-1 kafka-broker-2; do
+      kubectl patch pvc "data-0-${broker}" -n telemetry \
+        --type merge \
+        -p '{"spec":{"resources":{"requests":{"storage":"16Gi"}}}}'
+    done
+    ```
+
+    To expand the controllers, repeat the loop with `kafka-controller-3`,
+    `kafka-controller-4`, and `kafka-controller-5`.
+
+3. Set `persistence_size` in `telemetry_config.yml` to the same value, so that a
+   later Telemetry run uses the size that the volumes already have. See
+   [Configure Kafka on Local Storage](../HowTo/orchestrator/configure_kafka_local_storage.md#expand-kafka-volumes).
+
+### Verify the expansion
+
+1. Confirm that the PVC capacity changed:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get pvc -n telemetry -l strimzi.io/pool-name=broker
+    ```
+
+    `CAPACITY` shows the new size, and the status is `Bound`.
+
+2. Confirm that the filesystem expanded inside the pod:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl exec -n telemetry <pod_name> -c kafka -- df -h /var/lib/kafka/data-0
+    ```
+
+    The filesystem size shows the new capacity.
+
+3. Confirm that the pods did not restart:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get pods -n telemetry -l strimzi.io/pool-name=broker
+    ```
+
+    The `RESTARTS` count of each pod does not increase.
+
+4. Confirm the cluster health:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get kafka kafka -n telemetry
+    ```
+
+    Kafka reports `Ready: True`.
+
+!!! note "Not enough free space"
+
+    If you request more space than `omnia-kafka-vg` has free on the node, TopoLVM
+    does not expand the volume. The PVC keeps its current size, Kafka keeps running
+    with no data loss, and `kubectl describe pvc data-0-<pod_name> -n telemetry`
+    shows the resize failure in its events. Free space on the node, or request a
+    smaller size.
 
 ## Recover a node that cannot reach NFS at boot
 
