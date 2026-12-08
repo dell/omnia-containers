@@ -75,6 +75,19 @@ your normal Git and Merge Request controls before merging them.
 See [AI-Assisted Catalog Authoring](../HowTo/build_stream/ai_catalog_authoring.md)
 to select and invoke a catalog-authoring skill.
 
+## Discovery Credential Handling (Magellan)
+
+When `discovery_mechanism` is `magellan`, Discovery stores iDRAC credentials
+(`bmc_username` and `bmc_password`) in the Vault-encrypted
+`discovery_credentials.yml` file. The credential file and its matching Vault
+key (`.discovery_credentials_key`) are created automatically when absent.
+
+- Credentials are loaded with `no_log` and do not appear in logs, status
+  files, outputs, or process arguments.
+- TLS certificate verification (`verify_ssl`) defaults to `false`. This
+  matches the OME discovery behavior.
+- A failed decrypt or encrypt does not leave plaintext credentials on disk.
+
 ## Cluster Authentication Tool
 
 For centralized authentication, Orchestrator can deploy OpenLDAP, an open

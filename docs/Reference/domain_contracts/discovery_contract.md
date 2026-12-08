@@ -10,14 +10,39 @@ Discovery does not require another deployment domain's status output.
 
 | Connection | Requirement |
 |---|---|
-| OIM to OME | HTTPS on TCP port 443 must be routable from the OIM to `ome_ip`. |
-| OME to target BMC/iDRAC | Every target BMC/iDRAC must have working network connectivity and must already be discovered and managed by OME as a server device. |
-| OIM to target BMC/iDRAC | Discovery does not use a direct connection. It reads BMC/iDRAC management and NIC inventory through OME. Other Omnia workflows can require this connectivity. |
+| OIM to OME | HTTPS on TCP port 443 must be routable from the OIM to `ome_ip` (when the mechanism is `ome`). |
+| OIM to target iDRAC | HTTPS on TCP port 443 must be routable from the OIM to each iDRAC listed in `admin_inventory.csv` (when the mechanism is `magellan`). |
+| OME to target BMC/iDRAC | Every target BMC/iDRAC must have working network connectivity and must already be discovered and managed by OME as a server device (OME mechanism only). |
+| OIM to target BMC/iDRAC (OME mechanism) | The OME mechanism does not use a direct connection. It reads BMC/iDRAC management and NIC inventory through OME. Other Omnia workflows can require this connectivity. |
 
 The OME account must have administrative access or equivalent permissions to
 create an API session and read devices, static groups and their members,
 device-management details, and server network-interface inventory. Discovery
 does not add devices to OME or configure BMC/iDRAC networking.
+
+## Input contract
+
+### Common inputs
+
+| Input | Required | Description |
+|---|---|---|
+| `discovery_config.yml` | Yes | Contains `discovery_mechanism` and mechanism-specific settings. |
+| `network_spec.yml` | Yes | Admin and InfiniBand subnet values for IP derivation. |
+
+### Magellan-specific inputs
+
+| Input | Required | Description |
+|---|---|---|
+| `admin_inventory.csv` | Yes (Magellan) | Sparse CSV listing target servers, groups, IP ranges, and optional location. |
+| `bmc_redfish_config.csv` | Yes (Magellan) | Key-value CSV with Redfish endpoint paths and field names. |
+| `discovery_credentials.yml` | Created automatically | Contains `bmc_username` and `bmc_password` (Vault-encrypted). |
+
+### OME-specific inputs
+
+| Input | Required | Description |
+|---|---|---|
+| `ome_ip` in `discovery_config.yml` | Yes (OME) | OME IPv4 address. |
+| `discovery_credentials.yml` | Created automatically | Contains `ome_username` and `ome_password` (Vault-encrypted). |
 
 ## Output contract
 
@@ -39,8 +64,15 @@ $OMNIA_DATA_PATH/discovery/output/$OMNIA_PROJECT_NAME/
 The generated CSV uses these columns:
 
 ```text
-FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IP
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IP,XNAME
 ```
+
+The `XNAME` column contains a location-based node identifier derived from
+physical location data. For Magellan, it is derived from the `ROW`, `RACK`, and
+`USLOT` columns of the admin inventory. For OME, it is derived from
+OME-reported aisle, rack, and rackslot attributes. Rows without valid location
+data have an empty `XNAME` cell. Orchestrator fills empty cells with sequential
+fallback XNAMEs during mapping validation.
 
 For OME discovery, `FUNCTIONAL_GROUP_NAME` is derived from the server's
 supported, case-sensitive OME static-group name. OME static groups must follow
@@ -80,7 +112,7 @@ mapping to Orchestrator.
 | Field | Purpose |
 |---|---|
 | `overall_status` | `success` or `failed`. |
-| `discovery_mechanism` | Records `ome` for the current executable flow. |
+| `discovery_mechanism` | Records `ome` or `magellan` for the executed flow. |
 | `bmc_pxe_mapping_file` | Absolute path to the timestamped mapping output. |
 | `servers_discovered` | Number of servers returned by discovery. |
 | `timestamp` | Execution timestamp. |

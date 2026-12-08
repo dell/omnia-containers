@@ -15,7 +15,8 @@ status file is updated, so an existing file can describe an earlier run.
 ??? note "Resolution"
 
     - Confirm that the file is in the Discovery project input directory.
-    - Set `ome_ip` to a valid, non-loopback OME IPv4 address.
+    - When `discovery_mechanism` is `ome` or omitted, set `ome_ip` to a valid,
+      non-loopback OME IPv4 address.
     - Correct YAML errors and rerun
       `./omnia.sh --run discovery --tags validate` from `src/main`.
 
@@ -121,8 +122,98 @@ status file is updated, so an existing file can describe an earlier run.
       empty](../../HowTo/discovery/discover_nodes.md#the-admin-mac-address-is-unexpected-or-empty)
       for the detailed verification sequence.
 
+## Magellan: admin inventory validation fails
+
+???+ note "Symptom"
+
+    Discovery reports invalid entries in `admin_inventory.csv`.
+
+??? note "Resolution"
+
+    - Confirm that every `SERVICE_TAG` is alphanumeric (no hyphens, spaces, or
+      special characters).
+    - Confirm that `FUNCTIONAL_GROUP_NAME` follows the version-qualified
+      pattern `<prefix>_<os>_<major>_<minor>_<arch>`.
+    - Confirm that `ROW` is 0-8999, `RACK` is 0-2047, and `USLOT` is 0-255.
+    - Confirm that the IP address `RANGE` has enough usable addresses for all
+      entries in the group.
+    - Confirm that no two entries in the same (`ROW`, `RACK`) have the same
+      `USLOT`.
+
+## Magellan: duplicate XNAME values in the PXE mapping
+
+???+ note "Symptom"
+
+    Discovery fails with "Duplicate XNAME values in PXE mapping file" and
+    reports that two or more servers share the same physical location
+    (row, rack, and slot).
+
+??? note "Resolution"
+
+    Two or more servers in `admin_inventory.csv` have identical `ROW`, `RACK`,
+    and `USLOT` values, which derive the same XNAME. Give each server a unique
+    physical location. Fix the `ROW`, `RACK`, or `USLOT` values in the admin
+    inventory and rerun Discovery.
+
+## Magellan: iDRAC is unreachable
+
+???+ note "Symptom"
+
+    Discovery reports one or more iDRACs as unreachable but continues
+    discovering the rest. If no iDRAC answers, Discovery fails.
+
+??? note "Resolution"
+
+    - Verify that each iDRAC IP address in the expanded admin inventory is
+      correct and reachable from the OIM over HTTPS on TCP port 443.
+    - Confirm that the iDRAC is powered on and its network interface is
+      configured.
+    - Test from the OIM:
+
+        ```bash title="Run on: OIM host"
+        curl --insecure --silent --show-error --connect-timeout 10 \
+          --output /dev/null --write-out "HTTP status: %{http_code}\n" \
+          https://<idrac-ip>/redfish/v1/Systems
+        ```
+
+## Magellan: iDRAC authentication fails
+
+???+ note "Symptom"
+
+    The iDRACs reject the Discovery credentials.
+
+??? note "Resolution"
+
+    - Correct the `bmc_username` and `bmc_password` in the Discovery credential
+      workflow:
+
+        ```bash title="Run on: OIM host"
+        cd <OMNIA_SOURCE_PATH>/src/main
+        ./omnia.sh --run discovery --tags credentials
+        ```
+
+    - Magellan uses a shared credential for all iDRACs. Ensure that the
+      credential is valid for every target.
+
+## Magellan: Redfish configuration validation fails
+
+???+ note "Symptom"
+
+    Discovery reports an invalid or missing `bmc_redfish_config.csv`.
+
+??? note "Resolution"
+
+    - Confirm that `bmc_redfish_config.csv` exists in the Discovery input
+      directory and contains the required keys: `vendor_profile`,
+      `system_endpoint`, `manager_attributes_endpoint`, and
+      `service_tag_field`.
+    - Confirm that endpoint values are valid Redfish paths that start with `/`.
+    - If you use non-Dell servers, customize the endpoint paths and field
+      names.
+
 !!! info "Related documentation"
 
     - [Discover nodes using OME](../../HowTo/discovery/discover_nodes.md)
+    - [Discover nodes using Magellan](../../HowTo/discovery/discover_nodes_magellan.md)
     - [Create a mapping file](../../HowTo/discovery/create_mapping_file.md)
     - [Discovery contract](../../Reference/domain_contracts/discovery_contract.md)
