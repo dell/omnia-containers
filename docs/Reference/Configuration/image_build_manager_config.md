@@ -132,7 +132,7 @@ The outcome depends on whether you configured Harbor and on the result of the pu
 
 The run deletes only the tags that it wrote, and only while a tag still resolves to the image that the run recorded. A tag that another run repointed stays. The run deletes the shared base image only when it deletes every image of the run. Registry garbage collection runs after any deletion. Both happen only when no other Image Build Manager run is active. Otherwise a warning states that both wait for a later build.
 
-The local registry must run with `REGISTRY_STORAGE_DELETE_ENABLED=true`. The registry that Image Build Manager deploys sets this value. Without it, the run deletes nothing and warns you to redeploy the registry with deletion enabled.
+The local registry must run with `REGISTRY_STORAGE_DELETE_ENABLED=true`. The registry that Image Build Manager deploys sets this value. Without it, the run deletes nothing and warns you to rerun the playbook.
 
 A failed delete or a failed garbage collection does not fail the build. An image that Omnia could not delete stays `retained: true`. For the procedure, see [Build OS Images](../../HowTo/image_build_manager/build_images.md#delete-local-registry-images-after-the-build-optional).
 
