@@ -640,16 +640,16 @@ nodes.
     ```bash title="Run on: OIM"
     source /opt/omnia/activate-omnia.sh
     cd <OMNIA_SOURCE_PATH>/src/orchestrator/playbooks/cleanup
-    ansible-playbook cleanup_orchestrator.yml --tags k8s -e Delete_sinks_volume=true
+    ansible-playbook cleanup_orchestrator.yml --tags k8s -e delete_sinks_volume=true
     ```
 
     Kubernetes cleanup also unmounts the shared Kubernetes storage and removes
     its `/etc/fstab` entries. Full cleanup, run with
-    `./omnia.sh --run orchestrator --tags cleanup -e Delete_sinks_volume=true`,
+    `./omnia.sh --run orchestrator --tags cleanup -e delete_sinks_volume=true`,
     performs the same Kafka teardown and also cleans every other enabled
     Orchestrator component.
 
-    With `Delete_sinks_volume=true`, Orchestrator:
+    With `delete_sinks_volume=true`, Orchestrator:
 
     - Deletes the `omnia-kafka-local` StorageClass.
     - Removes the `omnia.dell.com/kafka-storage` label from the nodes.
@@ -659,7 +659,7 @@ nodes.
       the volume group, and wipes the disk signature.
     - Removes the `local_disk_mapping` directory from the `nfs_k8s` share.
 
-    Without `Delete_sinks_volume=true`, Orchestrator keeps the Kafka volume
+    Without `delete_sinks_volume=true`, Orchestrator keeps the Kafka volume
     groups and the disks.
 
 ### Cleanup order
