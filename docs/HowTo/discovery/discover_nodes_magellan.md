@@ -141,7 +141,7 @@ $OMNIA_DATA_PATH/discovery/input/$OMNIA_PROJECT_NAME/bmc_redfish_config.csv
 
 | Key | Description | Example value |
 |-----|-------------|---------------|
-| `vendor_profile` | Vendor identifier. | `dell_idrac` |
+| `vendor_profile` | Vendor identifier. | `dell` |
 | `system_endpoint` | Redfish Systems endpoint. | `/redfish/v1/Systems/System.Embedded.1` |
 | `manager_attributes_endpoint` | Redfish Manager Attributes endpoint. | `/redfish/v1/Managers/iDRAC.Embedded.1/Attributes` |
 | `service_tag_field` | JSON field name for the service tag. | `SKU` |
@@ -263,13 +263,6 @@ If two servers derive the same XNAME (identical `ROW`, `RACK`, and `USLOT`),
 Discovery fails immediately with an error that names the conflicting rows and
 `SERVICE_TAG` values. This indicates incorrect physical location data in the
 admin inventory. Fix it before you rerun Discovery.
-
-### OME discovery and XNAMEs
-
-OME discovery also writes the `XNAME` column. The XNAME is derived from
-OME-reported location attributes: aisle (as `ROW`), rack, and rackslot (as
-`USLOT`). Location values such as "Aisle3" or "Rack12" are reduced to their
-numeric component. Servers without OME location data receive an empty XNAME.
 
 ## Verification
 

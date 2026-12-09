@@ -29,7 +29,7 @@ a deployment module.
 |---|---|---|
 | `repo_manager` | Deploy Pulp and synchronize catalog-selected RPMs, images, files, and Python content. | None |
 | `image_build_manager` | Deploy image storage services and build functional-group OS images. | Successful Repository Manager output |
-| `discovery` | Discover BMC endpoints through OME and produce a PXE mapping. | Independent and optional when a mapping is supplied manually |
+| `discovery` | Discover BMC endpoints through OME or directly through iDRAC Redfish (Magellan) and produce a PXE mapping. | Independent and optional when a mapping is supplied manually |
 | `orchestrator` | Deploy OpenCHAMI and optional OpenLDAP, provision Slurm or service Kubernetes, and optionally start physical nodes through iDRAC PXE boot. | Built images, repository information, and a PXE mapping |
 | `telemetry` | Deploy enabled telemetry sources, bridges, and sinks on service Kubernetes. | A provisioned service Kubernetes cluster |
 | `build_stream` | Deploy BuildStreaM Manager, GitLab integration, and catalog-driven build and deploy pipelines. | Prepared Repository Manager and Image Build Manager services |
