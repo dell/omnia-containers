@@ -227,6 +227,7 @@ readiness, provisioning, and conditional PXE boot. Cleanup, upgrade, and rollbac
 |---|---|
 | [Configure Storage](configure_storage.md) | Configure shared mounts, PowerVault volumes, and swap. |
 | [Deploy PowerScale CSI](deploy_powerscale_csi.md) | Configure PowerScale storage for a service Kubernetes cluster. |
+| [Configure Kafka on Local Storage](configure_kafka_local_storage.md) | Declare local disks for Kafka on service Kubernetes worker nodes and deploy Kafka on TopoLVM. |
 | [Configure Kubernetes HA](configure_kubernetes_ha.md) | Configure the Kubernetes API virtual IP provided by kube-vip. |
 
 ### Slurm and advanced HPC setup

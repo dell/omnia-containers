@@ -36,12 +36,14 @@ The tables use the following version semantics:
 || pulp-cli | 0.41.1 | GPL-2.0-only | Command line interface to talk to pulpcore's REST API. |
 || minio | RELEASE.2026-08-04T00-00-00Z | GNU Affero General Public License v3.0 (AGPLv3) | MinIO is a high-performance object storage system compatible with the Amazon S3 API. |
 || s3cmd | Latest | GPL-2.0 | Command-line tool for MinIO S3 operations, installed from EPEL |
-|| regctl | Latest | Apache-2.0 | Registry client downloaded from GitHub releases for OCI image operations |
+|| regctl | v0.11.7 | Apache-2.0 | Registry client downloaded from GitHub releases for OCI image operations |
 || registry | 3.1.2 | Apache-2.0 license | Docker Registry is the official image registry service for storing and distributing Docker images. |
 || PostgreSQL (OpenCHAMI) | 11.5-alpine | PostgreSQL | Stores OpenCHAMI service data. |
 || postgresSQL (BuildStreaM) | 16 | PostgreSQL | PostgreSQL, also known as Postgres, is a free and open-source relational database management system emphasizing extensibility and SQL compliance. |
 
 ## Build Stream
+
+Omnia installs the GitLab CE, GitLab Runner, GitLab Runner Helper Image, and Alpine Runner Image components in `hosted` mode only. In `external` mode, you provide GitLab and the runner.
 
 ||| Component | Version | License | Purpose |
 ||| --- | --- | --- | --- |
@@ -181,7 +183,7 @@ refers to `src/<domain>/requirements.yml`.
 || idrac-telemetry-receiver | 1.4 | Apache License 2.0 | The idrac_telemetry_receiver image is part of Dell's Telemetry Reference Tools for PowerEdge servers. It is designed to collect and stream telemetry data from Dell iDRAC (Integrated Dell Remote Access Controller) interfaces to external analytics platforms for monitoring and visualization. |
 || LDMS | 4.5.3 | GPL-2.0 | OVIS/LDMS High Performance Computing monitoring, analysis, and visualization project. |
 || NERSC-LDMS | commit 1f46921 | BSD-3-Clause | Helm Chart, Image Build, and Dashboards for the Light Weight Distributed Metric Service |
-|| LDMS Aggregator image | 1.2 | Apache License 2.0 and GPL-2.0-or-later | Ubuntu-based container with LDMS tools for telemetry and metric collection in HPC/AI environments. |
+|| LDMS Aggregator image | 1.3 | Apache License 2.0 and GPL-2.0-or-later | Ubuntu-based container with LDMS tools for telemetry and metric collection in HPC/AI environments. |
 || pip | 26.2.0 | MIT | Python package installer for Ubuntu LDMS container build and runtime. |
 || setuptools | 83.0.0 | MIT | Python package installation and distribution for Ubuntu LDMS container. |
 || Strimzi-Kafka | 1.2.0-kafka-4.3.1 | Apache-2.0 license | Apache Kafka® running on Kubernetes |

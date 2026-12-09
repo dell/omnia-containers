@@ -83,6 +83,95 @@
                         </div>
                     </td>
                 </tr>
+                <tr class="row-even">
+                    <td>
+                        <div class="omnia-cell">
+                            <div class="ansibleOptionAnchor" id="parameter-gitlab_mode"></div>
+                            <p class="omnia-title" id="module-parameter-gitlab-mode">
+                                <strong>gitlab_mode</strong>
+                            </p>
+                            <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="omnia-cell">
+                            <p>Select how BuildStreaM uses GitLab. <code>hosted</code>: Omnia deploys GitLab CE and a runner on <code>gitlab_host</code>. <code>external</code>: Omnia connects to a GitLab that you manage and does not deploy GitLab or a runner.</p>
+                            <p><b>Accepted values:</b> <code>hosted</code> or <code>external</code></p>
+                            <p>Existing deployments must add <code>gitlab_mode: "hosted"</code>.</p>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="row-odd">
+                    <td>
+                        <div class="omnia-cell">
+                            <div class="ansibleOptionAnchor" id="parameter-gitlab_host"></div>
+                            <p class="omnia-title" id="module-parameter-gitlab-host">
+                                <strong>gitlab_host</strong>
+                            </p>
+                            <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">conditional required</span></p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="omnia-cell">
+                            <p>IP address of the server on which Omnia installs GitLab. Required when <code>gitlab_mode</code> is <code>hosted</code>. BuildStreaM ignores it, with a warning, when the mode is <code>external</code>.</p>
+                            <p><b>Default value:</b> Empty</p>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="row-even">
+                    <td>
+                        <div class="omnia-cell">
+                            <div class="ansibleOptionAnchor" id="parameter-gitlab_external_url"></div>
+                            <p class="omnia-title" id="module-parameter-gitlab-external-url">
+                                <strong>gitlab_external_url</strong>
+                            </p>
+                            <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">conditional required</span></p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="omnia-cell">
+                            <p>HTTPS URL of the GitLab that you manage. Required when <code>gitlab_mode</code> is <code>external</code>. The instance must run GitLab 17.x or later.</p>
+                            <p><b>Accepted values:</b> An HTTPS URL, for example <code>https://gitlab.example.com</code>. The URL can include a port and a path.</p>
+                            <p><b>Default value:</b> Empty</p>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="row-odd">
+                    <td>
+                        <div class="omnia-cell">
+                            <div class="ansibleOptionAnchor" id="parameter-gitlab_project_namespace"></div>
+                            <p class="omnia-title" id="module-parameter-gitlab-project-namespace">
+                                <strong>gitlab_project_namespace</strong>
+                            </p>
+                            <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">conditional required</span></p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="omnia-cell">
+                            <p>GitLab group in which BuildStreaM creates the project. Required when <code>gitlab_mode</code> is <code>external</code>. The token user needs the Owner or Maintainer role on the group and the right to create projects in it.</p>
+                            <p><b>Accepted values:</b> A GitLab group path, for example <code>infra/omnia-builds</code>.</p>
+                            <p><b>Default value:</b> Empty</p>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="row-even">
+                    <td>
+                        <div class="omnia-cell">
+                            <div class="ansibleOptionAnchor" id="parameter-gitlab_ca_cert_path"></div>
+                            <p class="omnia-title" id="module-parameter-gitlab-ca-cert-path">
+                                <strong>gitlab_ca_cert_path</strong>
+                            </p>
+                            <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">optional</span></p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="omnia-cell">
+                            <p>Path to a PEM bundle of CA certificates that BuildStreaM uses for its own HTTPS calls to your GitLab. Used only when <code>gitlab_mode</code> is <code>external</code>. Configure the same CA on your runner yourself.</p>
+                            <p><b>Accepted values:</b> A file that contains certificates and no private key, is 1 MiB or smaller, is owned by root, and has mode 0644 or stricter.</p>
+                            <p><b>Default value:</b> Empty. BuildStreaM uses the system trust store.</p>
+                        </div>
+                    </td>
+                </tr>
     </tbody>
 </table>
 

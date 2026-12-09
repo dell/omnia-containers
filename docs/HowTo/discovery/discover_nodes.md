@@ -661,6 +661,15 @@ empty](#infiniband-fields-are-empty).
     | `BMC_IP` | iDRAC IP address reported by OME. |
     | `IB_NIC_NAME` | InfiniBand port identifier selected with priority `Up`, then `Unknown`, then another reported state; empty when no InfiniBand NIC is found. |
     | `IB_IP` | InfiniBand subnet's first two octets combined with the BMC IP's last two octets; empty when no InfiniBand NIC is found. |
+    | `XNAME` | Location-based identifier derived from OME-reported aisle, rack, and rackslot. Empty when OME location data is absent. |
+
+    !!! info "XNAME derivation from OME location"
+
+        Discovery derives the XNAME from OME-reported physical location: aisle
+        (as ROW), rack, and rackslot (as USLOT). Location values such as
+        "Aisle3" or "Rack12" are reduced to their numeric component. If OME
+        does not report location attributes for a server, the XNAME cell is
+        left empty and Orchestrator fills it with a sequential fallback.
 
 4. **Server attribute checklist:** Use `SERVICE_TAG` to correlate every mapping
    row with the physical server and its OME inventory. Confirm the following

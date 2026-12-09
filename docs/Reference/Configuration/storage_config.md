@@ -2,7 +2,8 @@
 # storage_config.yml
 
 This file configures shared storage for the cluster, including NFS and VAST
-Data mounts, Dell PowerScale/PowerVault, and swap configuration.
+Data mounts, Dell PowerScale/PowerVault, swap configuration, and the local disks
+for ETCD and Kafka.
 
 ## Parameter Reference
 ### Mounts Configuration
@@ -137,10 +138,10 @@ them.
 RHEL 10.x clients can return Input/output errors on PowerScale at the default
 1 MiB NFS transfer size. For a PowerScale NFS share, set `mount_params` to the
 `powerscale_nfs` profile and remove `mnt_opts` and `node_nfs_mnt_opts` from the
-mount entry. The profile adds `nosharecache` so the transfer size takes effect
-even when the same export is already mounted on the node. It sets `rsize` and
-`wsize` to 1 MiB - 4 KiB (1044480) to accommodate RPC/COMPOUND/SEQUENCE
-overhead.
+mount entry. The profile sets `rsize` and `wsize` to 1044480 (1020 KiB) and adds
+`nosharecache` so the transfer size takes effect even when the same export is
+already mounted on the node. Over TCP, the kernel rounds `rsize` and `wsize`
+down to a multiple of 4096 (1044480 = 255 x 4096).
 
 !!! important
 
@@ -176,8 +177,94 @@ PowerScale CSI volumes are configured separately through
     reachable from the OIM during provisioning.
 
 
+## Local storage
+
+The optional `local_storage` section declares the local data disks that
+Orchestrator prepares on service Kubernetes nodes. It is commented out in the
+supplied file. Declare an entry with `purpose: etcd` to store ETCD on a local disk
+of the control plane nodes. Declare an entry with `purpose: kafka` to store Kafka
+on local disks of the worker nodes through TopoLVM. For the Kafka procedure, see
+[Configure Kafka on Local Storage](../../HowTo/orchestrator/configure_kafka_local_storage.md).
+
+```yaml title="File: $OMNIA_DATA_PATH/orchestrator/input/$OMNIA_PROJECT_NAME/storage_config.yml"
+local_storage:
+  - name: "etcd_disk"
+    purpose: "etcd"
+    functional_group_prefix: ["service_kube_control_plane"]
+    disk_type: "boss"
+    disk_identity: "serial"
+    fs_type: "xfs"
+    mount_options: "noatime"
+
+  - name: "kafka_disk"
+    purpose: "kafka"
+    functional_group_prefix: ["service_kube_node"]
+    disk_type: "nvme"
+    disk_identity: "serial"
+    volume_group: "omnia-kafka-vg"
+    mount_options: "noatime,nodiratime"
+    node_overrides:
+      - node: "10.60.0.104"
+        disk_id: "S4EVNX0R901234"
+      - node: "10.60.0.106-10.60.0.120"
+        enabled: false
+```
+
+### Local storage parameters
+
+| Parameter | Required | Description |
+|---|---|---|
+| `name` | Yes | Unique entry name. Letters, digits, `_`, and `-`; 1 to 64 characters. |
+| `purpose` | Yes | `etcd` or `kafka`. |
+| `functional_group_prefix` | Yes | Functional group prefixes that the entry applies to. For `etcd`, use control plane groups (`service_kube_control_plane`). For `kafka`, use worker groups (`service_kube_node`). A functional group can have only one entry for each purpose. |
+| `disk_type` | Yes | `boss`, `hdd`, `ssd`, or `nvme`. |
+| `mount_options` | Yes | Mount options. Letters, digits, and `, = . _ @ / -`. For `etcd`, `nofail` is not allowed. For `kafka`, the options become the mount options of the `omnia-kafka-local` StorageClass. |
+| `disk_identity` | No | How `disk_id` identifies a disk: `serial` (default) or `wwn`. |
+| `model` | No | Disk model string that a disk must match, or `null`. |
+| `fs_type` | `etcd`: Yes. `kafka`: not allowed | Filesystem that Orchestrator creates on the ETCD disk. Orchestrator creates `ext4` or `xfs`. |
+| `mount_point` | `kafka`: not allowed | The ETCD disk is mounted at `/var/lib/etcd`. |
+| `volume_group` | `kafka`: Yes. `etcd`: not used | Name of the LVM volume group on the Kafka disk. Use `omnia-kafka-vg`; all Kafka entries must use one name. |
+| `node_overrides` | No | Per-node disk selection. See the following table. |
+
+Each `node_overrides` item has these keys:
+
+| Key | Description |
+|---|---|
+| `node` | Admin IP address of a node in the entry's functional groups. For `enabled: false` on a `kafka` entry, it can also be a range written as `start_ip-end_ip`, with at most 256 addresses. |
+| `disk_id` | Serial number or WWN of the disk on that node. Required unless `enabled` is `false`. |
+| `disk_type` | Optional. Overrides the entry's `disk_type` for the node. |
+| `disk_identity` | Optional. Overrides the entry's `disk_identity` for the node. |
+| `enabled` | Optional. `false` declares a node without a Kafka disk. The node joins Kubernetes, reports the status `disabled`, changes no disk, and never receives the Kafka label. When `enabled` is `false`, do not set `disk_id`, `disk_type`, or `disk_identity`. Not allowed for `etcd`. |
+
+Input validation rejects these configurations before any node changes:
+
+- A `local_storage` entry for a functional group outside the scope of its
+  purpose.
+- Two entries with the same purpose for one functional group or one node.
+- One disk declared for both `etcd` and `kafka` on the same node. ETCD and Kafka
+  need separate disks.
+- A `node_overrides` node that is outside the entry's functional groups, a node
+  covered by more than one override, or an IP range that is not valid, that
+  covers no mapped node, or that is used without `enabled: false`.
+- `fs_type` or `mount_point` on a `kafka` entry.
+
+!!! note
+
+    Orchestrator reads `local_storage` when it provisions the nodes. It writes
+    the approved disk map, `disk-map.approved.json`, to the
+    `local_disk_mapping` directory under the `nfs_k8s` mount point, so
+    `storage_config.yml` must contain a mount named `nfs_k8s`. Nodes prepare
+    their disks at the first boot after provisioning. A reboot only reattaches
+    the disk and never wipes it.
+
+!!! important
+
+    Kafka local storage is a Day-1 choice. Do not change an existing Kafka
+    cluster between the default StorageClass and local storage.
+
 !!! info
 
+    - [Configure Kafka on Local Storage](../../HowTo/orchestrator/configure_kafka_local_storage.md) -- Declare local disks and deploy Kafka on TopoLVM.
     - [Configure Mounts](../../HowTo/orchestrator/configure_storage.md) -- Detailed how-to for mounts, mount_params, PowerVault, and swap.
     - [Slurm Storage Architecture](../../HowTo/orchestrator/deploy_slurm.md#slurm-storage-architecture) -- How Slurm uses NFS and VAST mounts.
     - [K8s Storage Architecture](../../HowTo/orchestrator/deploy_kubernetes.md#k8s-storage-architecture) -- How service K8s uses NFS mounts.

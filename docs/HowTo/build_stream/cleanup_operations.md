@@ -36,12 +36,16 @@ evaluates image groups based on configured age-based retention policies.
 - The BuildStreaM API server and PostgreSQL service are running.
 - At least one image group has a status other than `CLEANED`.
 
-## Configure Automated Cleanup
+## Procedure
+
+Complete the task that matches how you want to clean up image groups. Configure automated cleanup once, and run the manual cleanup pipeline when you need it.
+
+### Configure Automated Cleanup
 
 Automated cleanup is configured in the `retention` group of
 `build_stream_config.yml`.
 
-### Configuration Parameters
+#### Configuration Parameters
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
@@ -50,7 +54,7 @@ Automated cleanup is configured in the `retention` group of
 | `min_keep_count` | integer | 5 | Minimum number of image groups to retain per catalog identifier (must be ≥ 0) |
 | `evaluation_interval_hours` | integer | 24 | Interval in hours between cleanup evaluation cycles (must be ≥ 1) |
 
-### Example Configuration
+#### Example Configuration
 
 ```yaml
 retention:
@@ -60,7 +64,7 @@ retention:
   evaluation_interval_hours: 24
 ```
 
-### Cleanup Eligibility Criteria
+#### Cleanup Eligibility Criteria
 
 An image group is eligible for automated cleanup when it meets ALL of the
 following criteria:
@@ -75,7 +79,7 @@ The cleanup cycle runs in two phases:
 
 A failure on one image group does not stop the cleanup of other image groups.
 
-### Configuration Behavior
+#### Configuration Behavior
 
 - The first cleanup cycle runs 5 minutes after the BuildStreaM API container starts
 - Subsequent cycles run once `evaluation_interval_hours` have elapsed
@@ -83,7 +87,7 @@ A failure on one image group does not stop the cleanup of other image groups.
   settings remain in effect
 - An unreadable configuration file does not reset the scheduler to defaults
 
-## Manual Cleanup Procedure
+### Manual Cleanup Procedure
 
 Use the manual cleanup pipeline to select and delete specific image groups.
 
@@ -92,6 +96,9 @@ Use the manual cleanup pipeline to select and delete specific image groups.
     ```text title="GitLab project URL"
     https://<gitlab_host>:<gitlab_https_port>/root/<gitlab_project_name>
     ```
+
+    In `external` mode, use
+    `<gitlab_external_url>/<gitlab_project_namespace>/<gitlab_project_name>`.
 
 2. Navigate to **Build** → **Pipelines**.
 
@@ -190,18 +197,3 @@ Use the manual cleanup pipeline to select and delete specific image groups.
 - **Invalid configuration rejected:** Check the BuildStreaM API logs for warnings
   about invalid retention parameter values. Ensure `retention_age_days` ≥ 1,
   `min_keep_count` ≥ 0, and `evaluation_interval_hours` ≥ 1.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

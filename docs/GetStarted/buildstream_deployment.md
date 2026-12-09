@@ -103,11 +103,11 @@ available.
 - Avoid overlapping pipelines that operate on the same catalog, image, mapping,
   or deployment state. The generated GitLab configuration permits concurrent
   pipelines.
-- You must set `etcd_on_local_disk: false` in the `service_k8s_cluster` entry
-  of the Orchestrator `omnia_config.yml` file before you deploy Omnia through
-  BuildStreaM. The supplied sample sets this parameter to `true`. You must
-  change it yourself; BuildStreaM does not change it for you. For the
-  procedure, see
+- Before you deploy Omnia through BuildStreaM, make sure that the Orchestrator
+  `storage_config.yml` file has no `local_storage` entry with `purpose: etcd`,
+  unless every Kubernetes control plane node has the declared ETCD disk. The
+  supplied sample ships the `local_storage` section commented out, so ETCD uses
+  NFS by default. For the procedure, see
   [Configure and prepare the base modules](#2-configure-and-prepare-the-base-modules).
 
 ## Procedure
@@ -176,28 +176,19 @@ module services and inputs.
     pipeline. Orchestrator inputs and the mapping must be ready before the
     deploy pipeline.
 
-    !!! important "Set the ETCD storage option before you deploy"
+    !!! important "Check the ETCD storage option before you deploy"
 
-        Before you deploy Omnia through BuildStreaM, set
-        `etcd_on_local_disk: false` in the `service_k8s_cluster` entry of the
-        staged Orchestrator `omnia_config.yml`:
-
-        ```yaml title="omnia_config.yml"
-        service_k8s_cluster:
-          - cluster_name: service_cluster
-            deployment: true
-            etcd_on_local_disk: false
-        ```
-
-        The supplied sample file sets `etcd_on_local_disk: true`, which
-        configures ETCD on a dedicated local disk on each Kubernetes control
-        plane node. You must change this value yourself before you start the
-        deployment. With `false`, ETCD data is stored on NFS. Make this change
-        in `$orchestrator_path/input/$OMNIA_PROJECT_NAME/omnia_config.yml`
+        Before you deploy Omnia through BuildStreaM, make sure that the
+        `local_storage` section of the staged Orchestrator `storage_config.yml`
+        has no entry with `purpose: etcd`, unless every Kubernetes control plane
+        node has the declared ETCD disk. The supplied sample file ships the
+        `local_storage` section commented out, so ETCD data is stored on NFS by
+        default. Check this in
+        `$orchestrator_path/input/$OMNIA_PROJECT_NAME/storage_config.yml`
         before you run the BuildStreaM deployment, because the GitLab
         deployment copies the Orchestrator input files into the managed
         project. If the project already exists, update
-        `input/orchestrator/omnia_config.yml` in the GitLab project before
+        `input/orchestrator/storage_config.yml` in the GitLab project before
         you run the deploy pipeline.
 
 2. Prepare the base services and credentials in the order implemented by
@@ -224,8 +215,10 @@ module services and inputs.
     vi "$build_stream_path/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
     ```
 
-2. Set `enable_build_stream: true` and provide `build_stream_host_ip` and
-   `gitlab_host`. Review the following values in the same file:
+2. Set `enable_build_stream: true` and `gitlab_mode: "hosted"`, and provide
+   `build_stream_host_ip` and `gitlab_host`. The `gitlab_mode` parameter has no
+   default. Existing deployments must add it. Review the following values in
+   the same file:
 
     | Setting | Purpose |
     |---|---|
@@ -242,6 +235,13 @@ module services and inputs.
 
     Do not create a separate `gitlab_config.yml` and do not add unsupported
     keys; the source schema rejects unknown fields.
+
+!!! note
+
+    To use a GitLab that you manage instead of a GitLab that Omnia deploys, set
+    `gitlab_mode: "external"` and follow
+    [Configure an External GitLab for BuildStreaM](../HowTo/build_stream/configure_external_gitlab.md).
+    The GitLab-host steps and the runner steps on this page then do not apply.
 
 For the complete input and credential contract, see
 [BuildStreaM](../HowTo/build_stream/index.md) and the
@@ -290,10 +290,12 @@ For the complete input and credential contract, see
     project variables, pushes the pipeline and available module input files,
     and deploys an online project runner.
 
-    Credential collection requests the GitLab root and SSH passwords, BSM
-    authentication username and password, and PostgreSQL username and password.
-    These values are written to an Ansible Vault-protected file beside the
-    BuildStreaM configuration.
+    In `hosted` mode, credential collection requests the GitLab root and SSH
+    passwords, BSM authentication username and password, and PostgreSQL
+    username and password. In `external` mode, it requests the GitLab personal
+    access token instead of the root and SSH passwords. These values are
+    written to an Ansible Vault-protected file beside the BuildStreaM
+    configuration.
 
 3. Confirm that preparation wrote:
 
@@ -327,6 +329,11 @@ For the complete input and credential contract, see
 
 3. Under **Settings** > **CI/CD** > **Runners**, confirm that the
    **Omnia Hosted Runner** is online.
+
+    With an external GitLab, the project is at
+    `<gitlab_external_url>/<gitlab_project_namespace>/<gitlab_project_name>`.
+    You sign in with your own account, and the runner is the one that you
+    provided.
 
 ### 6. Run the build pipeline
 
@@ -460,8 +467,8 @@ For configuration, manual invocation, verification, and failure handling, see
     cat "$build_stream_path/output/$OMNIA_PROJECT_NAME/build_stream_status.yml"
     ```
 
-    Confirm `overall_status: prepared` and verify that `gitlab_url` and
-    `bsm_api_url` match `build_stream_config.yml`.
+    Confirm `overall_status: prepared` and verify that `gitlab_mode`,
+    `gitlab_url`, and `bsm_api_url` match `build_stream_config.yml`.
 
 2. Verify the OIM services:
 
@@ -478,7 +485,7 @@ For configuration, manual invocation, verification, and failure handling, see
       https://<build_stream_host_ip>:<build_stream_port>/health
     ```
 
-4. Verify GitLab and its runner on the GitLab host:
+4. In `hosted` mode, verify GitLab and its runner on the GitLab host:
 
     ```bash title="Run on: GitLab host"
     gitlab-ctl status

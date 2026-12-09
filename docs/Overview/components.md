@@ -158,8 +158,10 @@ is divided into these operations:
 
 - **`prepare`** -- Deploys the `omnia_build_stream` API server,
   `omnia_postgres` database, and playbook watcher on the OIM.
-- **`execute`** -- Deploys and configures GitLab, creates the managed project
-  and CI/CD configuration, and registers the project runner.
+- **`execute`** -- In `hosted` mode, deploys and configures GitLab, creates
+  the managed project and CI/CD configuration, and registers the project
+  runner. In `external` mode, creates the managed project and CI/CD
+  configuration in your GitLab and verifies that an online runner is available.
 - **`build`** -- Runs both `prepare` and `execute` for a complete BuildStreaM
   deployment.
 
@@ -185,8 +187,10 @@ than through a separate pipeline-status file.
 - **Playbook watcher** -- A systemd service that monitors a playbook queue and executes Ansible playbooks in sequence.
 - **JWT authentication** -- API access is secured via JSON Web Tokens.
 - **GitLab integration** -- The BuildStreaM `execute` operation manages the
-  GitLab project, pipeline files, triggers, and runner used for cluster
-  deployments.
+  GitLab project, pipeline files, and triggers used for cluster deployments.
+  In `hosted` mode, it also deploys and registers the runner. In `external`
+  mode, you provide the runner. See
+  [Configure an External GitLab for BuildStreaM](../HowTo/build_stream/configure_external_gitlab.md).
 
 !!! tip
 

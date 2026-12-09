@@ -145,7 +145,8 @@ TokenSmith, and metadata-service do not need to be exposed as OIM host ports.
 | Port | Protocol | Service | Functional Group/OIM |
 | --- | --- | --- | --- |
 | 8010 | TCP | BuildStreaM Manager (BSM) API (configurable using `build_stream_port`) | OIM |
-| 443 | TCP | GitLab HTTPS (configurable using `gitlab_https_port`) | GitLab host |
+| 443 | TCP | GitLab HTTPS in `hosted` mode (configurable using `gitlab_https_port`) | GitLab host |
+| 443 | TCP | GitLab HTTPS in `external` mode. The port is the port in `gitlab_external_url`. The OIM and the runner connect to it. | Your GitLab host |
 | 5432 | TCP | PostgreSQL (containerized) | OIM |
 
 ## Networking Prerequisites

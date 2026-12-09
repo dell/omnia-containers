@@ -98,6 +98,15 @@ fixed: `/var/log/slurm/`, `/var/log/chrony/`, `/var/log/private/`,
 in `functional_group_config.yml`. Missing files and unreachable nodes are
 recorded as warnings, as for the other groups.
 
+### Kafka local storage diagnostics
+
+When Kafka runs on local storage, the collection also gathers
+`/var/log/local-disk-prep.log` from the Kubernetes control plane and worker
+nodes. It also copies the per-node `status-<node_ip>.json` files from the
+`local_disk_mapping` directory of the `nfs_k8s` share into the `k8s/local_storage_status`
+folder of the archive. Use them to identify a failed disk from the OIM. See
+[Kafka Local Storage Runbook](kafka_local_storage_runbook.md).
+
 ## Verification
 
 The completion summary prints the archive path, metadata path, SHA-256

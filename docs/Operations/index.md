@@ -61,6 +61,9 @@ logs, and cleaning up domains or the OIM environment.
 - Use the [Slurm configuration utilities](../HowTo/utils/backup_slurm_config.md)
   to back up, remove, or restore the active Slurm configuration.
 - Use [Log Management](log_management.md) for general log inspection.
+- Follow the [Kafka local storage runbook](kafka_local_storage_runbook.md) to
+  find a failed disk, fail a broker over to a spare node, replace a disk,
+  recover a node, and restart or tear down Kafka on local storage.
 
 
 

@@ -187,6 +187,7 @@ nav:
     - DISCOVERY:
       - HowTo/discovery/index.md
       - Discover Nodes: HowTo/discovery/discover_nodes.md
+      - Discover Nodes Using Magellan: HowTo/discovery/discover_nodes_magellan.md
       - Create a Mapping File: HowTo/discovery/create_mapping_file.md
     - ORCHESTRATOR:
       - HowTo/orchestrator/index.md
@@ -204,6 +205,7 @@ nav:
       - Configure PXE Boot: HowTo/orchestrator/configure_pxe_boot.md
       - Configure Storage: HowTo/orchestrator/configure_storage.md
       - Deploy PowerScale CSI: HowTo/orchestrator/deploy_powerscale_csi.md
+      - Configure Kafka on Local Storage: HowTo/orchestrator/configure_kafka_local_storage.md
       - Configure Kubernetes HA: HowTo/orchestrator/configure_kubernetes_ha.md
       - Configure Kernel Version Override: HowTo/orchestrator/configure_kernel_version_override.md
       - Configure Slurm: HowTo/orchestrator/configure_slurm.md
@@ -234,6 +236,8 @@ nav:
       - Worker Node VLAN Configuration for iDRAC Telemetry: HowTo/Telemetry/worker_node_vlan_configuration.md
     - BUILDSTREAM:
       - HowTo/build_stream/index.md
+      - Configure External GitLab: HowTo/build_stream/configure_external_gitlab.md
+      - Prepare External GitLab and Runner: HowTo/build_stream/prepare_external_gitlab.md
       - AI-Assisted Catalog Authoring: HowTo/build_stream/ai_catalog_authoring.md
       - Execute Build Pipeline: HowTo/build_stream/execute_build_pipeline.md
       - Execute Deploy Pipeline: HowTo/build_stream/execute_deploy_pipeline.md
@@ -341,6 +345,7 @@ nav:
       - Retry Pipelines: Operations/build_stream/retry_pipelines.md
     - Diagnostics:
       - Log Management: Operations/log_management.md
+      - Kafka Local Storage Runbook: Operations/kafka_local_storage_runbook.md
     - Best Practices Checklist: Operations/best_practices_checklist.md
   - Troubleshooting:
     - Troubleshooting/index.md

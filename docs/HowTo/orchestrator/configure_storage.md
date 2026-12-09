@@ -5,12 +5,13 @@ Configure storage mounts, PowerVault iSCSI volumes, and swap space for cluster n
 
 ## Overview
 
-The `storage_config.yml` file contains four sections:
+The `storage_config.yml` file contains these sections:
 
 - **mounts** -- Network and local storage mount definitions
 - **mount_params** -- Named profiles for filesystem types and mount options
 - **powervault_config** -- PowerVault iSCSI volume connection definitions
 - **swap** -- Swap file configurations
+- **local_storage** -- Optional local disks for ETCD and Kafka. See [local_storage in storage_config.yml](../../Reference/Configuration/storage_config.md#local-storage) and [Configure Kafka on Local Storage](configure_kafka_local_storage.md).
 
 !!! note
 

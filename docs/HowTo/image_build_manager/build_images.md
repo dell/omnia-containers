@@ -45,7 +45,11 @@ The workflow:
 4. Builds one version-tagged base image for each required RHEL version and an
    image for each functional group, using the matching base-image version.
 5. Uploads the kernel, initramfs, and root filesystem artifacts to S3.
-6. Writes `build_status.yml` for the provisioning workflow.
+6. Annotates and tags the OCI image of each functional group in the local
+   registry. When `external_oci_registry` is set, it also pushes the image to
+   Harbor. When `delete_local_registry_images_after_build` is `true`, it then
+   deletes the local OCI images of the run.
+7. Writes `build_status.yml` for the provisioning workflow.
 
 In catalog mode, the workflow maintains a global image-group dictionary for
 the project. Before rebuilding a functional group, it compares the group,
@@ -89,6 +93,14 @@ are not supported.
   S3 endpoint. Also allow TCP port 5000 from the ARM build host when building
   aarch64 images. Image Build Manager does not add these firewall rules during
   preparation.
+- Before each build, Image Build Manager checks the free space of the volume
+  that holds the local registry data. It warns when the free space is below
+  `local_registry_min_free_gib` (20 GiB by default). The warning does not stop
+  the build.
+- (Optional) To push images to an external Harbor registry, meet the Harbor
+  prerequisites in
+  [External OCI registry](../../Reference/Configuration/image_build_manager_config.md#external-oci-registry). Keep the
+  registry user name and password available for the credentials step.
 
 Configure the following values in `/etc/omnia/omnia.env`. The `omnia.sh`
 wrapper loads the installed file automatically. Direct `ansible-playbook`
@@ -128,9 +140,9 @@ that project input directory.
 
 | Domain input | When required | Contract |
 |--------------|---------------|----------|
-| `image_build_config.yml` | Always | Defines the Repository Manager output path, S3 provider, build engine, package source, build controls, and optional aarch64 host. |
+| `image_build_config.yml` | Always | Defines the Repository Manager output path, S3 provider, build engine, package source, build controls, optional aarch64 host, and optional external OCI registry. |
 | `package_groups.yml` | `functional_groups_source: "config"` | Defines `os`, `os_version`, `base_packages`, and `functional_groups.<name>.packages`. Group names must end in `_x86_64` or `_aarch64` to be selected for that architecture. For multi-version builds, groups can declare an `os_version` field to associate compute packages with a specific RHEL version. If not specified, compute groups use the primary OS version. |
-| `image_build_credentials.yml` | Prepare, credentials, build, execute, or the default untagged flow | Created and encrypted automatically with Ansible Vault. `s3_secret_key` is mandatory, `s3_access_id` is required for PowerScale, and `aarch64_ssh_password` is required when an aarch64 host is configured. |
+| `image_build_credentials.yml` | Prepare, credentials, build, execute, or the default untagged flow | Created and encrypted automatically with Ansible Vault. `s3_secret_key` is mandatory, `s3_access_id` is required for PowerScale, and `aarch64_ssh_password` is required when an aarch64 host is configured. `oci_registry_username` and `oci_registry_password` are required when `external_oci_registry` is set. |
 
 The workflow also consumes the following upstream or external inputs. These
 files are not stored in the Image Build Manager input directory.
@@ -220,6 +232,15 @@ union for every discovered version. Layers named
 
     aarch64_inventory_host_ip: ""   # empty skips aarch64 builds
     aarch64_ssh_user: "root"
+
+    # Optional. Remove the leading # to push images to Harbor. For all
+    # fields, see the image_build_config.yml reference.
+    # external_oci_registry:
+    #   registry_type: "harbor"
+    #   registry_protocol: "https"
+    #   registry_hostname: "harbor.example.com"
+    #   namespace_name: "hpc-images"
+    #   auth_type: "basic"
     ```
 
     When using catalog mode with multiple RHEL versions, the Image Build
@@ -370,7 +391,8 @@ union for every discovered version. Layers named
         ```
 
     Supply the requested S3 secret key, PowerScale access ID when applicable,
-    and aarch64 SSH password when applicable. The credentials are stored in
+    aarch64 SSH password when applicable, and registry user name and password
+    when `external_oci_registry` is set. The credentials are stored in
     `image_build_credentials.yml` and encrypted with an automatically generated
     Vault key in `.image_build_credentials_key`.
 
@@ -379,7 +401,8 @@ union for every discovered version. Layers named
     PowerScale, local MinIO deployment and bucket initialization are skipped;
     the external S3 prerequisites described earlier must already be in place.
     The step always deploys the local OCI `registry.service` used by the image
-    build and installs `regctl`.
+    build and installs `regctl` v0.11.7. The installation verifies the SHA-256
+    checksum of the download.
 
 8. Build the images and write the output contract:
 
@@ -421,6 +444,123 @@ union for every discovered version. Layers named
 
     Tags are mutually exclusive. Run one tag at a time, or no tag for the
     default prepare-and-build flow.
+
+### Push images to an external OCI registry (optional)
+
+To push the OCI image of every functional group to Harbor, add the `external_oci_registry` section and store the registry credentials before you build. Image Build Manager always builds into the local registry. The push to Harbor is an additional output.
+
+!!! warning "Pushed images expose internal repository URLs"
+
+    The images that Image Build Manager pushes contain the repository definitions and CA anchor files of your site. The files contain no credentials. Anyone who can pull an image from Harbor can read the internal repository URLs. Grant access to the Harbor project only to consumers that may see these URLs.
+
+!!! note "Harbor content is built, not validated"
+
+    Image Build Manager pushes images to Harbor after the build and before the validate stage. Do not treat Harbor content as validated.
+
+1. Confirm the Harbor prerequisites that are listed in
+   [External OCI registry](../../Reference/Configuration/image_build_manager_config.md#external-oci-registry).
+
+2. Add the section to the staged `image_build_config.yml`:
+
+    ```yaml title="File: /opt/omnia/image_build_manager/input/project_default/image_build_config.yml"
+    external_oci_registry:
+      registry_type: "harbor"
+      registry_protocol: "https"
+      registry_hostname: "harbor.example.com"
+      registry_port: 443
+      namespace_name: "hpc-images"
+      auth_type: "basic"
+      tls_verify: true
+      ca_cert_path: "/etc/pki/tls/certs/registry-ca.pem"
+      tag_policy: "overwrite"
+      retry_count: 2
+      timeout_seconds: 300
+    ```
+
+    For the description of each field, see
+    [External OCI registry](../../Reference/Configuration/image_build_manager_config.md#external-oci-registry). Keep
+    `tls_verify` set to `true`. The value `false` is for a self-signed lab
+    registry only, and `registry_protocol: "http"` requires it.
+
+3. Validate the inputs as described in step 6 of [Multi-version builds](#multi-version-builds). Validation rejects `registry_protocol: "http"` with `tls_verify: true`, a host name with an empty label, and a `ca_cert_path` that is not a readable file.
+
+4. Store the registry credentials. The `prepare` step requests `oci_registry_username` and `oci_registry_password` when `external_oci_registry` is set. If you already ran `prepare`, run the `credentials` tag:
+
+    === "Using omnia.sh (recommended)"
+
+        ```bash title="Run on: OIM host"
+        cd <OMNIA_SOURCE_PATH>/src/main
+        ./omnia.sh --run image_build_manager --tags credentials
+        ```
+
+    === "Using ansible-playbook"
+
+        ```bash title="Run on: OIM host"
+        source /opt/omnia/activate-omnia.sh
+        cd <OMNIA_SOURCE_PATH>/src/image_build_manager/playbooks
+        ansible-playbook image_build_manager.yml --tags credentials
+        ```
+
+    Enter the Harbor user name or robot account name, and its secret. Image Build Manager stores both in `image_build_credentials.yml`, encrypted with Ansible Vault.
+
+5. Run the build as described in step 8 of [Multi-version builds](#multi-version-builds).
+
+During the build, Image Build Manager performs the following actions for the registry:
+
+- Checks the registry before any build work. The check covers the TLS handshake, the authentication, and access to the Harbor project. Each request has a 30-second limit. A failed check stops the run, and no build starts.
+- Builds as usual in the local registry, and then annotates the OCI image of each functional group in the local registry.
+- Adds the release tag and, in catalog mode, the catalog-digest tag in the local registry.
+- Copies every tag to `<registry_hostname>[:<registry_port>]/<namespace_name>/<OIM_hostname>/<image_name>`. The port is omitted when it is the default for the protocol. The OS-version tag is pushed last.
+- Reads the digest of every pushed tag from Harbor. The digest must equal the local digest.
+- Retries a transient failure (HTTP 429, HTTP 5xx, or a timeout) up to `retry_count` times. The wait between retries grows exponentially and does not exceed 60 seconds.
+
+Each functional group image has its own repository. The image name carries the architecture suffix of the functional group.
+
+#### Recover from a failed push
+
+A push failure does not fail the build. Image Build Manager keeps the S3 artifacts and the local images, prints a warning, and records `registry_mode: local`, `push_status: failed`, and the error in `build_status.yml`. To recover, complete the following steps:
+
+1. Read the `error` value in the `oci` section of `build_status.yml`. The value names the error class. For the causes and fixes, see [An image is not pushed to the external OCI registry](../../Troubleshooting/image_build_manager/image_build_manager.md#an-image-is-not-pushed-to-the-external-oci-registry).
+
+2. Fix the cause.
+
+3. Run the build again. Alternatively, copy the recorded local reference to Harbor by digest. Authenticate `regctl` to Harbor first:
+
+    ```bash title="Run on: OIM host"
+    /usr/local/bin/regctl image copy <local_repository>@<digest> <external_repository>:<tag>
+    ```
+
+Local images accumulate while pushes keep failing. To remove them, use the `cleanup_images` tag. For the procedure, see [Clean up built images](../../Operations/cleanup_built_images.md).
+
+### Delete local registry images after the build (optional)
+
+By default, the local registry keeps the OCI images of every build. To free disk space on the OIM, delete the images of a run at the end of the run. The next run pulls or rebuilds the base image.
+
+!!! warning "Without Harbor, the deleted OCI image is not retained"
+
+    When `external_oci_registry` is not set, the run deletes the OCI images of every functional group and no other registry holds them. The boot artifacts in S3 are not affected.
+
+1. Confirm that the local registry deletion is enabled:
+
+    ```bash title="Run on: OIM host"
+    podman inspect --format '{{ .Config.Env }}' registry
+    ```
+
+    The output must contain `REGISTRY_STORAGE_DELETE_ENABLED=true`. Without it, the run deletes nothing and warns you to redeploy the registry with deletion enabled.
+
+2. Set the flag in the staged `image_build_config.yml`:
+
+    ```yaml title="File: /opt/omnia/image_build_manager/input/project_default/image_build_config.yml"
+    delete_local_registry_images_after_build: true
+    ```
+
+3. Validate the inputs as described in step 6 of [Multi-version builds](#multi-version-builds). Without `external_oci_registry`, validation warns that the OCI image is not retained after the run.
+
+4. Run the build as described in step 8 of [Multi-version builds](#multi-version-builds).
+
+At the end of the run, Image Build Manager deletes the local OCI images and records the result in `build_status.yml`. For the outcome of each case, see [Local registry cleanup](../../Reference/Configuration/image_build_manager_config.md#local-registry-cleanup). Harbor images and S3 artifacts remain unchanged.
+
+If the push to Harbor failed, the run keeps the local images and prints a warning that names them. Fix the cause as described in [Recover from a failed push](#recover-from-a-failed-push).
 
 ## Verification
 
@@ -469,6 +609,11 @@ union for every discovered version. Layers named
       `image` values. These values are exact endpoint-relative object paths;
       they include the bucket name, omit `s3://` and the endpoint, and end in
       an artifact filename.
+    - Every functional group whose OCI image was packaged has an `oci` section.
+      With `external_oci_registry` set, a successful push reports
+      `registry_mode: external` and `push_status: pushed`. A failed push
+      reports `registry_mode: local`, `push_status: failed`, and an `error`
+      value.
 
     A successful build produces a `build_status.yml` with this form:
 
@@ -486,6 +631,25 @@ union for every discovered version. Layers named
             image: "boot-images/slurm_node_rhel_10_0_x86_64/<image-name>-imgth/10.0/rootfs.squashfs"
     ```
 
+
+    When `external_oci_registry` is set, the entry of each pushed image also contains an `oci` section:
+
+    ```yaml title="Expected oci section (fragment)"
+            oci:
+              registry_mode: "external"
+              reference: "<local_repository>:<tag>"
+              external_reference: "harbor.example.com/<harbor_project>/<OIM_hostname>/<image_name>:<tag>"
+              digest: "sha256:<digest>"
+              push_status: "pushed"
+              pushed_at: "<YYYY-MM-DDTHH:MM:SSZ>"
+              architecture: "amd64"
+              retained: true
+              tags:
+                - "<os_version_tag>"
+                - "<release_tag>"
+    ```
+
+    Without `external_oci_registry`, the section reports `registry_mode: "local"` and `push_status: "not_configured"`, and it has no `external_reference` or `pushed_at` value. When the run deletes the local images without Harbor, `retained` is `false` and `reference` is absent. For the complete field list, see the [Image Build Manager domain contract](../../Reference/domain_contracts/image_build_manager_contract.md#oci-section).
 
     Build an artifact URL by joining the values exactly once:
 
@@ -553,6 +717,8 @@ union for every discovered version. Layers named
 - Use [Clean up built images](../../Operations/cleanup_built_images.md) to
   remove selected or all image artifacts while preserving Image Build Manager
   services and configuration.
+- Review the [external OCI registry settings](../../Reference/Configuration/image_build_manager_config.md#external-oci-registry)
+  when you change the Harbor project, the tag policy, or the retry limits.
 
 ## Troubleshooting
 
@@ -667,6 +833,24 @@ union for every discovered version. Layers named
   `functional_groups_source` is `catalog` and that the selected catalog has
   nonempty `identifier` and `version` fields. Configuration mode writes only
   the project-level status files.
+
+- **The external OCI registry precheck fails**: The run stops before any build
+  work and names the failing check. Confirm the registry host, port, protocol,
+  credentials, and Harbor project. For each message, see
+  [The external OCI registry precheck fails](../../Troubleshooting/image_build_manager/image_build_manager.md#the-external-oci-registry-precheck-fails).
+
+- **An image is not pushed to the external OCI registry**: The build succeeds,
+  and the `oci` section of `build_status.yml` reports `push_status: failed`.
+  Read the `error` value for the error class. For the causes and fixes, see
+  [An image is not pushed to the external OCI registry](../../Troubleshooting/image_build_manager/image_build_manager.md#an-image-is-not-pushed-to-the-external-oci-registry).
+
+- **Local images are retained although cleanup is enabled**: Read the warning in
+  the build log. For each warning and its fix, see
+  [Local images are retained although cleanup is enabled](../../Troubleshooting/image_build_manager/image_build_manager.md#local-images-are-retained-although-cleanup-is-enabled).
+
+- **A build warns about low registry space**: Free space on the volume that
+  holds the local registry data, or lower `local_registry_min_free_gib`. The
+  build continues.
 
 - **Repository TLS verification fails**: Correct the certificate path in
   `repo_status.yml` and install a valid certificate. For repositories that use

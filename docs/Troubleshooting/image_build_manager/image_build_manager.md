@@ -486,6 +486,120 @@ playbook imports the phase playbooks below `playbooks/build/`,
         $OMNIA_DATA_PATH/image_build_manager/output/<project>/<identifier>-v<version>/build_status.yml
         ```
 
+## The external OCI registry precheck fails
+
+???+ note "Symptom"
+
+    The run stops before any build work. The message contains `(phase: precheck)` and ends with `No image build was started.`
+
+??? note "Cause"
+
+    - `External OCI registry credentials are missing`: The registry user name or password is not stored. The message lists the missing values.
+    - `cannot reach <URL> within 30 seconds`: The registry host name, port, or protocol is wrong, or the network blocks the connection.
+    - `TLS verification failed for <URL>`: The OIM does not trust the registry certificate.
+    - `External OCI registry authentication failed`: The registry rejected the credentials with HTTP 401 or 403.
+    - `External OCI registry returned unexpected HTTP status`: The `/v2/` endpoint of the registry returned a status other than 200, 401, or 403.
+    - `Harbor project '<project>' is inaccessible or does not exist`: The project name is wrong, the project does not exist, or the account cannot access it. The message includes the HTTP status.
+
+??? note "Resolution"
+
+    1. For missing credentials, store them with the `credentials` tag:
+
+        ```bash title="Run on: OIM host"
+        cd <OMNIA_SOURCE_PATH>/src/main
+        ./omnia.sh --run image_build_manager --tags credentials
+        ```
+
+    2. For a connection error, confirm `registry_hostname`, `registry_port`, and `registry_protocol` in `image_build_config.yml`. Confirm that the OIM reaches the registry.
+
+    3. For a TLS error, trust the registry CA on the OIM or set `external_oci_registry.ca_cert_path` to a PEM bundle. For a self-signed lab registry, set `external_oci_registry.tls_verify` to `false`.
+
+    4. For an authentication error, check `oci_registry_username` and `oci_registry_password`. To replace the stored values, clear them and run the `credentials` tag again.
+
+    5. For a Harbor project error, create the project or correct `external_oci_registry.namespace_name`.
+
+    6. Run the build again.
+
+## An image is not pushed to the external OCI registry
+
+???+ note "Symptom"
+
+    The build completes and `overall_status` is `success`. The `oci` section of a functional group in `build_status.yml` reports `registry_mode: local` and `push_status: failed`, with an `error` value. The build log contains `WARNING: OCI image for <functional_group> was not pushed to the external registry.`
+
+??? note "Cause"
+
+    The push failed immediately or after the retries. The `error` value holds up to 300 characters, names the error class as `class: <name>`, and masks the registry credentials. The following table lists the error classes.
+
+    | Error class | Cause | Resolution |
+    |---|---|---|
+    | `dns` | The OIM cannot resolve the registry host name. | Check `registry_hostname` and the DNS configuration of the OIM. |
+    | `connect` | The connection was refused or reset, or no route exists. | Check that the registry is reachable from the OIM on `registry_port`. |
+    | `tls` | The registry certificate failed verification. | Trust the registry CA on the OIM, or set `tls_verify` to `false` in a lab. |
+    | `auth` | The registry returned HTTP 401. | Check `oci_registry_username` and `oci_registry_password`. |
+    | `forbidden` | The registry returned HTTP 403. | Grant the robot account push permission on the Harbor project. |
+    | `not_found` | The registry returned HTTP 404. | Create the Harbor project or correct `namespace_name`. |
+    | `quota` | The Harbor project has no storage left. | Free space or raise the storage quota of the Harbor project. |
+    | `immutable_tag` | Harbor rejected a tag rewrite. | Disable tag immutability for the project, or build a new tag. |
+    | `timeout` | An operation exceeded `timeout_seconds` after the retries. | Raise `timeout_seconds` or check the registry load. |
+    | `unavailable` | The registry kept returning HTTP 429 or 5xx. | Retry later or raise `retry_count`. |
+    | `tag_exists` | `tag_policy` is `fail_if_exists` and the tag holds a different digest. | Remove the tag in Harbor, or set `tag_policy` to `overwrite`. |
+    | `digest_mismatch` | The remote digest differs from the local digest. | Run the build again. |
+    | `unknown` | No other class matched. | Check the registry logs. |
+
+??? note "Resolution"
+
+    1. Read the `error` value in the `oci` section of `build_status.yml`, and find the error class in the table.
+
+    2. Apply the resolution for the class.
+
+    3. Run the build again, or copy the recorded local reference to Harbor by digest. For the procedure, see [Recover from a failed push](../../HowTo/image_build_manager/build_images.md#recover-from-a-failed-push).
+
+    The S3 artifacts and the local images remain unchanged after a failed push.
+
+## The local registry volume is low on space
+
+???+ note "Symptom"
+
+    The build log contains `WARNING: the local registry volume <path> has <free> GiB free, below the local_registry_min_free_gib minimum of <minimum> GiB. The build continues.`
+
+??? note "Cause"
+
+    - The free space of the volume that holds the local registry data is below `local_registry_min_free_gib`. The default is 20 GiB.
+    - The message `the free space of the local registry volume <path> could not be read` means that Image Build Manager could not read the free space. The build continues.
+
+??? note "Resolution"
+
+    1. Free space on the volume. To remove built images, use the `cleanup_images` tag. For the procedure, see [Clean up built images](../../Operations/cleanup_built_images.md).
+
+    2. Alternatively, lower `local_registry_min_free_gib` in `image_build_config.yml`.
+
+## Local images are retained although cleanup is enabled
+
+???+ note "Symptom"
+
+    `delete_local_registry_images_after_build` is `true`, and the build log contains a warning about retained local images. The `oci` section of `build_status.yml` reports `retained: true`.
+
+??? note "Cause"
+
+    - `the local registry does not run with REGISTRY_STORAGE_DELETE_ENABLED=true`: The local registry runs without deletion enabled. The run deletes nothing.
+    - `the push of <functional_group> to the external registry did not complete`: The push to Harbor failed, so the run keeps the local images.
+    - `OCI packaging of <functional_group> did not complete`: The image was not packaged, so the run keeps the local images.
+    - `another Image Build Manager run is active`: The run does not delete the shared base image and skips garbage collection. They run after a later build.
+    - `registry garbage collection failed`: The run deleted the images. The next successful run reclaims the blob space.
+    - `Local OCI cleanup of <functional_group> reported`: A delete operation failed, and the images stay in the local registry.
+
+??? note "Resolution"
+
+    1. Read the warning in the build log, and find it in the list of causes.
+
+    2. For a registry without deletion enabled, redeploy the registry with deletion enabled. The `registry.service` that Image Build Manager deploys sets `REGISTRY_STORAGE_DELETE_ENABLED=true`.
+
+    3. For an incomplete push or packaging, fix the cause as described in [An image is not pushed to the external OCI registry](#an-image-is-not-pushed-to-the-external-oci-registry). Then run the build again.
+
+    4. For an active run, wait until the other run finishes, and then run a build again. A run counts as active until its owner file is older than `build_image.build_timeout` plus 600 seconds (7,800 seconds by default).
+
+    5. For a failed delete, remove the images with the `cleanup_images` tag. For the procedure, see [Clean up built images](../../Operations/cleanup_built_images.md).
+
 ## Logs and related information
 
 | Information | Location |

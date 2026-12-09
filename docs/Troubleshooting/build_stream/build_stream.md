@@ -51,7 +51,7 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
 
     1. If you encounter the `max_clients_limit_reached` error:
         - Either run the pipeline from the already registered client
-        - Or perform the `cleanup_gitlab` and reconfigure GitLab using the playbook
+        - Or run the GitLab cleanup for your mode, `cleanup_hosted_gitlab` or `cleanup_external_gitlab`, and reconfigure GitLab using the playbook
 
     2. For other non-successful API responses, check the authentication log
        on the OIM at
@@ -173,11 +173,14 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
 
 ???+ note "Symptom"
 
-    A request to `GET /api/v1/jobs/{job_id}/logs` returns an error, HTTP `429`, or HTTP `503`, returns a response flagged as `truncated`, or no execution log is available for a stage.
+    A request to `GET /api/v1/jobs/{job_id}/logs` returns an error, HTTP `404`, `409`, `422`, `429`, or `503`, returns a response flagged as `truncated`, or no execution log is available for a stage.
 
 ??? note "Cause"
 
     - Error for `tail_lines`: The requested `tail_lines` value is above `log_tail_lines_max`, which is `10000` by default.
+    - HTTP `404`: The job, the stage, or the stage log does not exist for your API client.
+    - HTTP `409`: The log path that BuildStreaM stored for the stage violates the log location policy. The error code is `LOG_PATH_VIOLATION`.
+    - HTTP `422`: The stage log is not readable text. The error code is `LOG_CONTENT_UNREADABLE`.
     - HTTP `429`: The API client sent more than `log_query_rate_limit` log query requests in one minute.
     - HTTP `503` with a `Retry-After` header: The number of log queries served at the same time across all clients reached `log_query_max_concurrent`.
     - `truncated` response: The log is larger than `max_log_response_bytes`. BuildStreaM drops the oldest content first.
@@ -185,15 +188,17 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
 
 ??? note "Resolution"
 
-    1. For HTTP `429` or HTTP `503`, wait for the interval in the `Retry-After` header, if present, and then retry. Reduce how often your automation requests logs.
+    1. For HTTP `404`, confirm the job identifier and the stage name. Request the job details with `GET /api/v1/jobs/{job_id}`. A stage with `has_log` set to `true` has a log that you can request. For HTTP `409` or HTTP `422`, BuildStreaM does not return the log. Read the log file on the OIM at the `log_file_path` that the job details report.
 
-    2. For an error about `tail_lines` or a `truncated` response, request fewer lines with `tail_lines`. The value must be from `1` through `log_tail_lines_max`.
+    2. For HTTP `429` or HTTP `503`, wait for the interval in the `Retry-After` header, if present, and then retry. Reduce how often your automation requests logs.
 
-    3. To change a limit, edit the parameter in
+    3. For an error about `tail_lines` or a `truncated` response, request fewer lines with `tail_lines`. The value must be from `1` through `log_tail_lines_max`.
+
+    4. To change a limit, edit the parameter in
        `$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml`.
        Then re-run the `build_stream` playbook or restart the `omnia_build_stream` container. The container reads these values only when it starts. See [Pipeline log observability settings](../../Reference/Configuration/build_stream_config.md#pipeline-log-observability-settings).
 
-    4. For a stage that has no execution log, review the GitLab job console output of that stage.
+    5. For a stage that has no execution log, review the GitLab job console output of that stage.
 
 ## Retry Button Not Displayed
 
@@ -392,6 +397,84 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
 ??? note "Resolution"
 
     For catalogs containing aarch64 functional groups, a dedicated aarch64 node must be provisioned for building aarch64 images. If the same node is used for both image building and provisioning, the cadence pipeline will encounter resource conflicts. When a dedicated node is not available, ensure that before the periodic cadence run is triggered, an aarch64 node is available in diskful state with the appropriate OS for building aarch64 images in the subsequent pipeline.
+
+## External GitLab Validation or Setup Fails
+
+???+ note "Symptom"
+
+    The BuildStreaM validation or the `execute` phase fails when `gitlab_mode` is `external`. The error names `gitlab_mode`, `gitlab_external_url`, `gitlab_project_namespace`, `gitlab_ca_cert_path`, `gitlab_api_token`, the GitLab version, a runner, or a project.
+
+??? note "Cause"
+
+    - `gitlab_mode must be 'hosted' or 'external'.`: The parameter is missing or has another value.
+    - `<parameter> is required when gitlab_mode is 'external'.`: `gitlab_external_url` or `gitlab_project_namespace` is empty.
+    - `gitlab_external_url '<value>' is invalid.`: The value is not an HTTPS URL.
+    - `gitlab_project_namespace '<value>' is invalid.`: The value is not a GitLab group path.
+    - A message about the CA certificate file: The file at `gitlab_ca_cert_path` does not exist, is larger than 1 MiB, is not PEM text, contains a private key, is not owned by root, or has a mode less strict than `0644`.
+    - `External GitLab is not reachable or returned an error`: The OIM cannot connect to the URL. BuildStreaM retries three times, after 5, 15, and 45 seconds.
+    - `GitLab version <version> is not supported.`: The instance runs a GitLab version that BuildStreaM does not accept. Use GitLab 17.x or later.
+    - `gitlab_api_token is missing required scope(s)`: The token lacks the `api` or `write_repository` scope.
+    - `The gitlab_api_token user needs the Owner or Maintainer role on namespace '<namespace>'.`: The token user has a lower role on the group.
+    - `Namespace '<namespace>' was not found or is not visible to the token user.`: The group does not exist, is not visible to the token user, or is a personal namespace.
+    - `gitlab_api_token is empty.`: You did not enter the token in the credentials step.
+    - `A project named '<name>' already exists in namespace '<namespace>' but is not managed by Omnia`: The project description does not contain the marker `managed-by:omnia-buildstream`. BuildStreaM changed nothing in that project.
+    - `No online runner found for the project.`: No online runner is available to the project.
+
+??? note "Resolution"
+
+    1. Correct the value that the message names in
+       `$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml`.
+       Use an HTTPS URL such as `https://gitlab.example.com` and a group path such as `infra/omnia-builds`.
+
+    2. For a CA file error, replace the file with a PEM bundle of certificates only, owned by root, with mode `0644` or stricter.
+
+    3. For a connection error, confirm that the OIM reaches the GitLab URL over HTTPS. Then confirm that the CA bundle validates the GitLab server certificate.
+
+    4. For a version, scope, role, or namespace error, use GitLab 17.x or later. Create the token again with the `api` and `write_repository` scopes. Grant the token user the Owner or Maintainer role on an existing group.
+
+    5. For an empty token, run the credentials step and enter the token:
+
+        ```bash title="Run on: OIM host"
+        cd <OMNIA_SOURCE_PATH>/src/main
+        ./omnia.sh --run build_stream --tags credentials
+        ```
+
+    6. For a project name collision, change `gitlab_project_name` or `gitlab_project_namespace`. You can also add the marker `managed-by:omnia-buildstream` to the project description if Omnia must adopt the project.
+
+    7. For a missing runner, provide a runner that is available to the project and whose status is online. A project, group, or instance runner is accepted.
+
+    8. Run the `execute` phase again:
+
+        ```bash title="Run on: OIM host"
+        cd <OMNIA_SOURCE_PATH>/src/main
+        ./omnia.sh --run build_stream --tags execute
+        ```
+
+    If a setup step fails, BuildStreaM rolls back the resources that it created in that run.
+
+## External GitLab Cleanup Keeps the Setup Journal
+
+???+ note "Symptom"
+
+    The `cleanup_external_gitlab` tag reports that remote resources were not removed, or that CI/CD variables must be reviewed by hand.
+
+??? note "Cause"
+
+    - A GitLab API call failed, or GitLab was unreachable. BuildStreaM keeps the setup journal and the trigger token file so that you can run the cleanup again.
+    - The setup journal is unreadable, malformed, or has an unsupported version. BuildStreaM then deletes nothing in GitLab.
+
+??? note "Resolution"
+
+    1. For a failed call, correct the cause, and then run the cleanup again:
+
+        ```bash title="Run on: OIM host"
+        cd <OMNIA_SOURCE_PATH>/src/main
+        ./omnia.sh --run build_stream --tags cleanup_external_gitlab
+        ```
+
+    2. For an unreliable journal, open the project in your GitLab. Review the CI/CD variables that the warning lists, and remove the Omnia variables by hand.
+
+    For the complete cleanup behavior, see [Configure an External GitLab for BuildStreaM](../../HowTo/build_stream/configure_external_gitlab.md#clean-up-the-external-gitlab-integration).
 
 ## GitLab Runner Registration Fails with a netavark Error
 

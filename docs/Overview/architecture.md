@@ -87,7 +87,7 @@ components:
 | `discovery` | Query OpenManage Enterprise for BMC inventory and generate an Orchestrator-compatible mapping. | `bmc_pxe_mapping_file.csv` and `bmc_discovery_report.csv` |
 | `orchestrator` | Deploy OpenCHAMI and catalog-selected OpenLDAP, register mapped nodes, create boot and cloud-init configuration, configure Slurm or service Kubernetes, and optionally initiate iDRAC PXE boot. | `orchestrator_status.yml`, `orchestrator_inventory.yml`, provisioning reports, and the deployed clusters |
 | `telemetry` | Deploy the enabled telemetry sources, bridges, Kafka, VictoriaMetrics, and VictoriaLogs on a service Kubernetes cluster. | `telemetry_status.yml`, Kubernetes workloads, and optional external connection exports |
-| `build_stream` | Deploy PostgreSQL, BuildStreaM Manager, the playbook watcher, GitLab integration, and the managed CI/CD project and runner. | `build_stream_status.yml`, the BSM API, and GitLab pipelines |
+| `build_stream` | Deploy PostgreSQL, BuildStreaM Manager, the playbook watcher, GitLab integration, and the managed CI/CD project. In `hosted` mode, it also deploys the runner. | `build_stream_status.yml`, the BSM API, and GitLab pipelines |
 | `utils` | Run independent operational utilities, including cluster-log collection, OIM log backup, and unattended OS installation. | `utils_status.yml` and operation-specific results |
 
 Modules can be invoked separately, but downstream workflows require the
@@ -167,7 +167,7 @@ on the OIM, while others run on the service cluster or another configured host:
 | Repository Manager | Pulp and its HTTPS content endpoints |
 | Image Build Manager | MinIO S3 storage and a local OCI registry |
 | Orchestrator | OpenCHAMI services, CoreDHCP, coresmd/CoreDNS, and optional OpenLDAP |
-| BuildStreaM | PostgreSQL, the BSM API, and the playbook watcher; GitLab and its runner are deployed on the configured GitLab host |
+| BuildStreaM | PostgreSQL, the BSM API, and the playbook watcher. In `hosted` mode, GitLab and its runner are deployed on the configured GitLab host |
 | Telemetry | Kubernetes workloads on the service cluster, rather than an OIM-wide telemetry container |
 
 Node operating-system images, hostnames, network data, and functional groups

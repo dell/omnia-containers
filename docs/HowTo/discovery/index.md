@@ -1,19 +1,30 @@
 # Discovery
 
-The Discovery deployment module queries Dell OpenManage Enterprise (OME) from
-the Omnia Infrastructure Manager (OIM), generates server and NIC inventory,
-and writes a BMC/PXE mapping for operator review. Orchestrator consumes the
-reviewed mapping; it does not consume Discovery output automatically.
+The Discovery deployment module queries server inventory from the Omnia
+Infrastructure Manager (OIM), generates server and NIC inventory, and writes a
+BMC/PXE mapping for operator review. Orchestrator consumes the reviewed
+mapping; it does not consume Discovery output automatically.
 
-Administrators who do not use OME create the Orchestrator mapping directly.
-Manual inventory is not a Discovery execution mechanism.
+Discovery supports two inventory sources:
+
+- **OME** (default): Queries Dell OpenManage Enterprise for server inventory.
+- **Magellan**: Contacts iDRACs directly over Redfish using an
+  operator-supplied admin inventory and a vendor Redfish configuration file.
+  OME is not required.
+
+The `discovery_mechanism` key in `discovery_config.yml` selects the mechanism.
+The default is `ome`.
+
+Administrators who do not use OME or Magellan create the Orchestrator mapping
+directly. Manual inventory is not a Discovery execution mechanism.
 
 For the `discovery_config.yml` file location, parameter requirements, data
 types, defaults, and an example, see the [Discovery configuration
 reference](../../Reference/Configuration/discovery_config.md).
 
 For the complete configuration, execution, and verification workflow, see
-[Discover nodes using OME](discover_nodes.md).
+[Discover nodes using OME](discover_nodes.md) or [Discover nodes using
+Magellan](discover_nodes_magellan.md).
 
 ## Domain boundary
 
@@ -25,9 +36,10 @@ and owns only its project-scoped input, output, and credential files.
 Administrator                       Discovery                         Operator                         Orchestrator
 --------------                      ---------                         --------                         ------------
 discovery_config.yml  ----------->  OME inventory  --------------->  review generated  ------------> pxe_mapping_file.csv
-network_spec.yml                    mapping/report                    mapping and copy                  PXE provisioning
-OME credentials                          |
-                                         +--------------------------> discovery_status.yml
+network_spec.yml                    -OR-                              mapping and copy                  PXE provisioning
+admin_inventory.csv   ----------->  Magellan/Redfish inventory                                         (XNAME consumed)
+bmc_redfish_config.csv                   |
+OME/iDRAC credentials                    +--------------------------> discovery_status.yml
 ```
 
 The default domain paths are:
@@ -65,6 +77,19 @@ Orchestrator input directory.
   inventory-read permissions, available through the Discovery credential
   workflow. See [Network connectivity
   requirements](discover_nodes.md#network-connectivity-requirements).
+
+### Magellan prerequisites (direct iDRAC discovery)
+
+- Prepare `admin_inventory.csv` with the target servers, groups, IP ranges,
+  and optional physical location columns (`ROW`, `RACK`, `USLOT`).
+- Prepare `bmc_redfish_config.csv` with the Redfish endpoint paths and field
+  names for the target server vendor and model. The shipped default covers Dell
+  iDRAC9 and iDRAC10.
+- Ensure that every target iDRAC is network-reachable from the OIM over HTTPS
+  on TCP port 443.
+- Make iDRAC credentials available through the Discovery credential workflow.
+  Magellan uses a shared `bmc_username` and `bmc_password` for all listed
+  iDRACs.
 
 ## Run Discovery
 
@@ -184,6 +209,24 @@ outputs:
 5. Generate the timestamped mapping and NIC-status report.
 6. Write `discovery_status.yml` after the OME execution role starts.
 
+### Magellan execution flow
+
+1. Resolve the data path and project and create the project output directory.
+2. Load and validate `discovery_config.yml` (the mechanism is `magellan`).
+3. Load and validate `admin_inventory.csv` (sparse format with carry-forward).
+4. Load and validate `bmc_redfish_config.csv` (Redfish endpoints and fields).
+5. Expand the sparse inventory: assign iDRAC addresses from ranges and assign
+   slots per (`ROW`, `RACK`).
+6. Create or load the iDRAC credentials and their Vault key.
+7. Collect inventory from each listed iDRAC over Redfish (bounded concurrency,
+   per-request timeout, and bounded retries with backoff).
+8. Generate the timestamped PXE mapping (with the `XNAME` column) and the
+   NIC-status report.
+9. Generate the discovery report.
+10. Create the latest-mapping symbolic link only after report generation
+    succeeds.
+11. Write `discovery_status.yml` with `discovery_mechanism: magellan`.
+
 ## Output contract
 
 Discovery writes the following files to
@@ -207,8 +250,14 @@ and comparison with the PXE mapping.
 The mapping contains the following columns:
 
 ```text
-FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IP
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IP,XNAME
 ```
+
+The `XNAME` column is present for both the OME and Magellan mechanisms. For
+Magellan, it is derived from the `ROW`, `RACK`, and `USLOT` columns of the
+admin inventory. For OME, it is derived from the OME-reported aisle, rack, and
+rackslot location attributes. Rows without valid location data have an empty
+`XNAME`; Orchestrator fills empty cells with sequential fallback XNAMEs.
 
 View the latest generated mapping on the OIM:
 
@@ -235,6 +284,7 @@ for the complete input and output contract.
 ## Related guides
 
 - [Discover nodes using OME](discover_nodes.md)
+- [Discover nodes using Magellan](discover_nodes_magellan.md)
 - [Understand NIC MAC address selection](discover_nodes.md#nic-mac-address-selection)
 - [Review the BMC discovery report](discover_nodes.md#bmc-discovery-report)
 - [Verify the generated mapping](discover_nodes.md#verification)

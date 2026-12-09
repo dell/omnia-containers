@@ -7,8 +7,9 @@ a node, its physical group, functional role, hostname, and network interfaces.
 
 The mapping is an Orchestrator-owned input. Create it in either of these ways:
 
-- Run Discovery against OME, review its generated
-  `bmc_pxe_mapping_file.csv`, and copy the reviewed file to Orchestrator.
+- Run Discovery against OME or directly against iDRACs (Magellan), review its
+  generated `bmc_pxe_mapping_file.csv`, and copy the reviewed file to
+  Orchestrator.
 - Collect the node information and create the Orchestrator input directly.
   This manual method does not run Discovery.
 
@@ -54,6 +55,15 @@ FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_M
 | `IB_NIC_NAME` | No | InfiniBand NIC FQDD, such as `InfiniBand.Slot.7-1`. |
 | `IB_IPV4` | No | Static InfiniBand IPv4 address. Leave empty when no InfiniBand IPv4 is used. |
 | `IB_IPV6` | No | Static InfiniBand IPv6 address. Leave empty when no InfiniBand IPv6 is used. |
+| `XNAME` | No | Location-based node identifier. When present, Orchestrator uses it for node identity. Discovery derives it from physical location; operators may also set it manually. Format: `x<cabinet>c<chassis 0-7>s<slot>b<bmc>n0`. |
+
+Orchestrator accepts the mapping with or without the optional trailing `XNAME`
+column. When you create the file manually, the column is optional. Discovery
+always writes it. To include it, append `XNAME` as the 13th column:
+
+```text
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6,XNAME
+```
 
 In Omnia 2.3, Discovery uses functional group names directly from OME static
 groups. OME static groups must follow the version-qualified pattern:
@@ -170,7 +180,8 @@ For more details on hostname requirements, see [Hostname Requirements](../../Ref
 
 ## Mapping rules
 
-- Retain the exact uppercase header names and column order shown above.
+- Retain the exact uppercase header names and column order shown above. The
+  trailing `XNAME` column is optional.
 - Keep nonempty `SERVICE_TAG`, `HOSTNAME`, normalized `ADMIN_MAC`, `ADMIN_IP`,
   nonempty `IB_IPV4`, and nonempty `IB_IPV6` values unique. Colon- and hyphen-delimited forms of the
   same admin MAC are treated as duplicates.
@@ -189,7 +200,8 @@ For more details on hostname requirements, see [Hostname Requirements](../../Ref
   physical server.
 - Configure each target to boot from the NIC identified by `ADMIN_MAC`.
 
-Orchestrator requires the exact 12-column header and checks required cell
+Orchestrator requires the exact 12-column header, optionally followed by the
+`XNAME` column, and checks required cell
 values, names, optional service-tag syntax, MAC and IPv4 syntax, IPv6 syntax for
 `IB_IPV6` when present, duplicate identities, supported logical-group combinations, Slurm/compiler architecture
 compatibility, catalog-managed roles, paired IB fields, and admin-subnet
@@ -209,6 +221,16 @@ groups, group names, optional parent metadata, selected NICs, and derived IP
 addresses before copying it to Orchestrator. Discovery-style role names MUST be
 replaced with version-qualified names that match the active catalog. Unversioned
 names are rejected by validation.
+
+## Generate the file with Magellan
+
+For direct iDRAC discovery without OME, follow [Discover nodes using
+Magellan](discover_nodes_magellan.md). Magellan assigns functional groups and
+group names from the operator-supplied `admin_inventory.csv`, derives XNAMEs
+from physical location columns, and collects NIC information directly from
+each iDRAC.
+
+Always review the generated mapping before copying it to Orchestrator.
 
 ## Verification
 

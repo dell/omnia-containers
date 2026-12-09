@@ -171,6 +171,28 @@ InfiniBand. `IB_IPV4` and `IB_IPV6` replace the legacy `IB_IP` column. The
 11-column format with `IB_IP` is also accepted without migration. Keep all 12
 columns in the exact order shown, including columns whose values are optional.
 
+##### XNAME column handling
+
+The Orchestrator mapping validator accepts the following header layouts:
+
+- Base 9-column header
+- Legacy 11-column header
+- Canonical 12-column header
+- Canonical 12-column header followed by a trailing `XNAME` column
+
+When the `XNAME` column is present:
+
+- Valid XNAMEs are kept.
+- Empty cells receive sequential fallback XNAMEs.
+- Malformed XNAMEs cause validation to fail, naming the row and value.
+- Duplicate XNAMEs cause validation to fail, naming the duplicated values.
+
+When the `XNAME` column is absent, it is added and filled sequentially.
+
+During node identity resolution, Orchestrator prefers a mapping XNAME when it
+matches the format and neither it nor its BMC component is already used in the
+identity store. Otherwise, it allocates sequentially.
+
 ## Output contract
 
 Customer-readable project outputs are written under:

@@ -94,6 +94,9 @@ not build the Slurm, LDMS, or VAST RPMs. For configuration details, see
     https://<gitlab_host>:<gitlab_https_port>/root/<gitlab_project_name>
     ```
 
+    In `external` mode, use
+    `<gitlab_external_url>/<gitlab_project_namespace>/<gitlab_project_name>`.
+
 2. Navigate to **Code** → **Repository**.
 
 3. Locate the catalog file `catalog_rhel.json`.
@@ -168,7 +171,9 @@ BuildStreaM records an execution log for each pipeline stage that runs an
 Ansible playbook. In the build pipeline, these stages are
 **configure-local-repository** and **build-images**. Stages that do not run a
 playbook, such as **parse-catalog**, have no execution log. BuildStreaM redacts
-secrets when it writes a log and again when it serves the log.
+secrets when it writes a log and again when it serves the log. To redact more
+values, add your own secret key names and patterns. See
+[Redaction settings](../../Reference/Configuration/build_stream_config.md#redaction-settings).
 
 You can review a stage log in either of the following ways:
 
@@ -220,6 +225,20 @@ In the output, the stage name is the BuildStreaM API stage name. For the
 
     To request the full job log instead, use `?full=true`. If
     `OMNIA_DATA_PATH` is not `/opt/omnia`, adjust the certificate path.
+
+4. To find the stages that have a log, request the job details with the same
+   token:
+
+    ```bash title="Run on: OIM host"
+    curl --cacert /opt/omnia/build_stream_ssl/ssl/bs_cert.pem \
+      -H "Authorization: Bearer <TOKEN>" \
+      "https://<build_stream_host_ip>:<build_stream_port>/api/v1/jobs/<job_id>"
+    ```
+
+    Each entry in `stages` reports `has_log` and `log_lines`. The `has_log`
+    field is `true` when you can request the stage log from the `/logs`
+    endpoint. The `log_lines` field is the number of lines in the stage log, and
+    it is `0` when `has_log` is `false`.
 
 When a playbook stage fails, the job console also prints these commands under
 `Retrieve complete execution logs through the BSM API`, with the host, port, and

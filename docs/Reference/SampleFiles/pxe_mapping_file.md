@@ -18,7 +18,8 @@ absolute path.
 
 ## Column reference
 
-Retain every column in this header, including optional columns:
+Retain every column in this header, including optional columns. Orchestrator
+also accepts the header with the optional `XNAME` column appended:
 
 ```text
 FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6
@@ -38,6 +39,7 @@ FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_M
 | `IB_NIC_NAME` | No | InfiniBand NIC FQDD, such as `InfiniBand.Slot.7-1` or `NIC.InfiniBand.1-3`. |
 | `IB_IPV4` | No | InfiniBand IPv4 address for this node's IB interface. |
 | `IB_IPV6` | No | InfiniBand IPv6 address for this node's IB interface. |
+| `XNAME` | No | Optional trailing column. Location-based node identifier. Format: `x<cabinet>c<chassis 0-7>s<slot>b<bmc>n0`. When present, Orchestrator prefers it for node identity resolution. Empty cells are filled sequentially by Orchestrator. |
 
 Kubernetes entries must include the RHEL minor version selected by the
 catalog. For example, use
@@ -84,11 +86,22 @@ service_kube_control_plane_rhel_10_2_x86_64,grp3,ABFG79,,nid005,02:00:00:00:01:0
 os_rhel_10_0_aarch64,grp7,ABEF78,,nid006,02:00:00:00:01:06,172.16.107.61,02:00:00:00:02:06,172.17.107.61,,,
 ```
 
+The following sample includes the optional `XNAME` column, as written by
+Magellan discovery:
+
+```csv title="pxe_mapping_file.csv (with XNAME from Magellan)"
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6,XNAME
+slurm_node_rhel_10_0_x86_64,SU1,ABC1234,,nid001,02:00:00:00:01:01,172.16.107.52,02:00:00:00:02:01,172.17.107.52,InfiniBand.Slot.7-1,192.168.0.100,fd00:1b::100,x1000c0s0b1n0
+slurm_node_rhel_10_0_x86_64,SU1,DEF5678,,nid002,02:00:00:00:01:02,172.16.107.53,02:00:00:00:02:02,172.17.107.53,InfiniBand.Slot.7-1,192.168.0.101,fd00:1b::101,x1000c0s0b2n0
+slurm_control_node_rhel_10_0_x86_64,SU2,JKL3456,,nid003,02:00:00:00:01:03,172.16.107.80,02:00:00:00:02:03,172.17.107.80,,,,x1001c0s0b1n0
+```
+
 ## Validation rules
 
 The current Orchestrator input validator checks:
 
-- Exact presence, spelling, case, and order of all 12 canonical headers.
+- Exact presence, spelling, case, and order of all 12 canonical headers,
+  optionally followed by the `XNAME` header.
 - Required values for `FUNCTIONAL_GROUP_NAME`, `GROUP_NAME`, `HOSTNAME`,
   `ADMIN_MAC`, and `ADMIN_IP`; `SERVICE_TAG` may be empty.
 - Uniqueness of nonempty `SERVICE_TAG`, `HOSTNAME`, normalized `ADMIN_MAC`,
@@ -105,6 +118,11 @@ The current Orchestrator input validator checks:
   compatibility when the catalog is available.
 - Membership of `ADMIN_IP` values in the primary or additional admin subnets
   from the Orchestrator `network_spec.yml`.
+- When the mapping includes an `XNAME` column, each non-empty value must match
+  the format `x<cabinet 1-4 digits>c<chassis 0-7>s<slot digits>b<BMC digits>n0`.
+- Non-empty `XNAME` values must be unique within the mapping.
+- Orchestrator accepts the mapping with or without the `XNAME` column. When
+  the column is absent, Orchestrator adds it and fills it sequentially.
 
 Provisioning also consumes the remaining values. Verify service tags, MAC
 addresses, BMC addresses, functional groups, optional parent metadata, and
@@ -120,5 +138,6 @@ In both cases, do not include a domain suffix.
 - [Configure InfiniBand](../../HowTo/orchestrator/configure_infiniband.md)
 - [Create a mapping file](../../HowTo/discovery/create_mapping_file.md)
 - [Discover nodes using OME](../../HowTo/discovery/discover_nodes.md)
+- [Discover nodes using Magellan](../../HowTo/discovery/discover_nodes_magellan.md)
 - [Orchestrator contract](../domain_contracts/orchestrator_contract.md)
 - [Hostname requirements](../Appendices/hostname_requirements.md)

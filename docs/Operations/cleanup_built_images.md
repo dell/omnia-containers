@@ -8,6 +8,10 @@ Use this operation for direct Image Build Manager workflows. For images
 managed by BuildStreaM, use
 [Clean up BuildStreaM image groups](../HowTo/build_stream/cleanup_operations.md).
 
+To delete only the local OCI images of a build run, automatically at the end of that run, set
+`delete_local_registry_images_after_build`. For more information, see
+[Local registry cleanup](../Reference/Configuration/image_build_manager_config.md#local-registry-cleanup).
+
 !!! danger
 
     Image deletion is permanent. With no pattern, `cleanup_images` defaults to
