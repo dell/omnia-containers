@@ -21,6 +21,11 @@ environment. Use this command to set up the Omnia Infrastructure Manager
 
     - `SYSTEM_ADMIN_NIC_IPV4` must be an IPv4 address assigned to the OIM.
     - `SYSTEM_HOSTNAME` must match `hostname -s`.
+    - `SYSTEM_ADMIN_NIC_IPV6`, when set, must be an IPv6 address assigned to the same interface as `SYSTEM_ADMIN_NIC_IPV4`.
+
+!!! warning "Containers are affected by the IPv6 subnet"
+
+    If you enable the IPv6 subnet on the default Podman network, some containers are affected.
 
 ## Procedure
 
@@ -45,6 +50,12 @@ environment. Use this command to set up the Omnia Infrastructure Manager
     - Validates the OIM hostname, domain name, and administrative NIC address.
       The hostname and admin IP must match the system; domain name mismatch
       produces a warning.
+    - Validates the OIM name `<SYSTEM_HOSTNAME>.<SYSTEM_DOMAIN_NAME>` as a DNS name. This check runs whether or not you set an IPv6 address.
+    - Validates `SYSTEM_ADMIN_NIC_IPV6` when you set it. The address must be valid, must not be a rejected class, and must be on the interface of `SYSTEM_ADMIN_NIC_IPV4`. Its /64 network must not overlap `fd00:88::/64`.
+    - Checks `/etc/hosts` for unmarked lines that map the OIM name to an address other than the declared addresses.
+    - Stops before any change when a validation error exists. Setup reports all errors together.
+    - Writes the managed `/etc/hosts` lines for the OIM name. The lines carry the IPv4 address and, when you set it, the IPv6 address.
+    - Asks `Enable IPv6 on the default Podman network? [y/N]` when you set `SYSTEM_ADMIN_NIC_IPV6` and the network has no IPv6. Enter `y` to add the subnet `fd00:88::/64`. Any other answer skips the change.
     - Creates `<OMNIA_DATA_PATH>`, `<OMNIA_DATA_PATH>/.data`, and the virtual
       environment at `OMNIA_VENV_PATH`.
     - Upgrades `pip`, `setuptools`, and `wheel` in the virtual environment.
@@ -91,6 +102,15 @@ ansible-galaxy collection list
 ls /etc/omnia/omnia.env
 ```
 
+To verify a dual-stack OIM, list the managed hosts lines and inspect the default Podman network:
+
+```bash title="Run on: OIM host"
+grep 'Omnia OIM dual-stack hostname' /etc/hosts
+podman network inspect podman
+```
+
+The first command lists one managed line for each OIM address. When you enabled the IPv6 subnet, `ipv6_enabled` is `true` in the Podman output and `subnets` includes `fd00:88::/64`.
+
 ## Next steps
 
 - [Select or update the catalog](update_catalog.md) when the default catalog
@@ -113,6 +133,13 @@ ls /etc/omnia/omnia.env
 - **Domain name mismatch**: A mismatch between `SYSTEM_DOMAIN_NAME` and
   `hostname -d` produces a warning but does not block setup. Fix the domain
   name or update the system domain if needed.
+- **Setup reports `Environment validation failed with <n> error(s)`**: Setup found one or more validation errors, reported all of them, and changed nothing. Fix each reported error and run setup again.
+- **The IPv6 address is rejected**: The error names `SYSTEM_ADMIN_NIC_IPV6` and the value. It states that the value `is not a valid IPv6 address`, or that it is a link-local, loopback, multicast, unspecified, IPv4-mapped, or reserved address. Set a valid global unicast or unique-local address, or remove the variable.
+- **The IPv6 address is not on the admin interface**: The error reads `SYSTEM_ADMIN_NIC_IPV6 (<address>) is not assigned to interface '<interface>'`, and setup lists the global IPv6 addresses that the interface holds. Assign the address to that interface, or set an address that the interface holds.
+- **The OIM name is rejected**: The error reads `canonical hostname '<name>' contains invalid DNS label '<label>'`, `contains an empty label`, or `exceeds 253 characters`. Setup runs this check whether or not you set an IPv6 address. For example, a domain name that contains an underscore fails. Correct `SYSTEM_HOSTNAME` or `SYSTEM_DOMAIN_NAME` in `/etc/omnia/omnia.env`.
+- **A subnet collision is reported**: The error reads `SYSTEM_ADMIN_NIC_IPV6 (<address>) is in subnet <network> which overlaps Podman reserved subnet fd00:88::/64`. Set an admin IPv6 address whose /64 network does not overlap `fd00:88::/64`.
+- **`/etc/hosts` has a conflicting line**: The error reads `/etc/hosts contains operator-managed entries for <OIM name> that conflict with the declared addresses`, and setup lists each line with the expected address. Correct or remove the listed lines, and then run setup again. Setup changes nothing in `/etc/hosts` until you do.
+- **The Podman IPv6 subnet is not added**: The setup summary shows `Podman IPv6: not enabled (operator declined)`. You entered an answer other than `y`, or setup ran without input. Run setup again and enter `y`.
 - **Python is unavailable or older than 3.12**: Install a supported Python
   version and rerun setup.
 - **Setup was interrupted**: Rerun `./omnia.sh --setup-venv`; Main reports that

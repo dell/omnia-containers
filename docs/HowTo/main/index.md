@@ -20,6 +20,9 @@ in their respective module sections.
   paths and to the system paths created during setup.
 - Set `SYSTEM_ADMIN_NIC_IPV4` in `src/main/omnia.env` to an IPv4 address
   assigned to an OIM interface.
+- (Optional) To enable dual-stack, set `SYSTEM_ADMIN_NIC_IPV6` to an IPv6 address
+  assigned to the same interface. For more information, see
+  [Configure the Main environment](configure_environment.md).
 - Make the package sources required by each module's `requirements.txt` and
   `requirements.yml` files available during dependency installation.
 
