@@ -185,12 +185,12 @@ Run the [Telemetry cleanup](../Telemetry/cleanup_telemetry.md#kafka-on-local-sto
 with `Delete_sinks_volume=true` first, and then run the Orchestrator cleanup.
 
 By default, Kubernetes cleanup keeps the Kafka volume groups and disks. To wipe
-them, add `-e Delete_sinks_volume=true` to the Orchestrator cleanup command.
+them, add `-e delete_sinks_volume=true` to the Orchestrator cleanup command.
 Cleanup then deletes the `omnia-kafka-local` StorageClass, removes the
 `omnia.dell.com/kafka-storage` node label, uninstalls the TopoLVM Helm release,
 deletes the `topolvm-system` namespace, removes the logical volumes and the
 volume group on each Kafka node, wipes the disk signature, and removes the
-`kafka_disk_mapping` directory from the `nfs_k8s` share. This deletes the Kafka
+`local_disk_mapping` directory from the `nfs_k8s` share. This deletes the Kafka
 data permanently.
 
 If no Kafka node can be identified, teardown stops without changing a disk. If

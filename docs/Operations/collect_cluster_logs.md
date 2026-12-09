@@ -103,7 +103,7 @@ recorded as warnings, as for the other groups.
 When Kafka runs on local storage, the collection also gathers
 `/var/log/local-disk-prep.log` from the Kubernetes control plane and worker
 nodes. It also copies the per-node `status-<node_ip>.json` files from the
-`kafka_disk_mapping` directory of the `nfs_k8s` share into the `k8s/local_storage_status`
+`local_disk_mapping` directory of the `nfs_k8s` share into the `k8s/local_storage_status`
 folder of the archive. Use them to identify a failed disk from the OIM. See
 [Kafka Local Storage Runbook](kafka_local_storage_runbook.md).
 

@@ -26,8 +26,8 @@ or tearing down Kafka with or without preserving its volumes. To set up Kafka lo
 
 | Information | Location | Description |
 |---|---|---|
-| Node disk status | `<nfs_k8s_mount_point>/kafka_disk_mapping/status-<node_ip>.json` on the OIM | One file for each node, written by the node. Contains `result` (`ok`, `failed`, or `disabled`), `reason`, `action`, and the update time. |
-| Approved disk map | `<nfs_k8s_mount_point>/kafka_disk_mapping/disk-map.approved.json` on the OIM | The rows that nodes read to select their disks. |
+| Node disk status | `<nfs_k8s_mount_point>/local_disk_mapping/status-<node_ip>.json` on the OIM | One file for each node, written by the node. Contains `result` (`ok`, `failed`, or `disabled`), `reason`, `action`, and the update time. |
+| Approved disk map | `<nfs_k8s_mount_point>/local_disk_mapping/disk-map.approved.json` on the OIM | The rows that nodes read to select their disks. |
 | Node disk preparation log | `/var/log/local-disk-prep.log` on each Kubernetes node | Driver loading, disk selection, wipe, LVM setup, and labelling. A failure appears as one `ERROR node=<node> entry=<entry> purpose=<purpose>:` line. |
 | TopoLVM installation log | `/var/log/install-topolvm.log` on the first control plane node | Helm installation of TopoLVM and creation of the StorageClass. |
 | Telemetry status | `$OMNIA_DATA_PATH/telemetry/output/$OMNIA_PROJECT_NAME/telemetry_status.yml` on the OIM | Result of the Telemetry run. |
@@ -44,13 +44,13 @@ to the node:
 1. List the status of every node:
 
     ```bash title="Run on: OIM"
-    grep -H '"result"' <nfs_k8s_mount_point>/kafka_disk_mapping/status-*.json
+    grep -H '"result"' <nfs_k8s_mount_point>/local_disk_mapping/status-*.json
     ```
 
 2. For each node with `"result": "failed"`, read the reason and the action:
 
     ```bash title="Run on: OIM"
-    cat <nfs_k8s_mount_point>/kafka_disk_mapping/status-<node_ip>.json
+    cat <nfs_k8s_mount_point>/local_disk_mapping/status-<node_ip>.json
     ```
 
 3. If Telemetry stopped before it deployed Kafka, read the Telemetry output. It
@@ -129,7 +129,7 @@ within 60 to 90 seconds.
    disable marker for the failed node:
 
     ```bash title="Run on: OIM"
-    touch <nfs_k8s_mount_point>/kafka_disk_mapping/kafka-label-disabled-<failed_node_ip>
+    touch <nfs_k8s_mount_point>/local_disk_mapping/kafka-label-disabled-<failed_node_ip>
     ```
 
 2. Remove the Kafka label from the failed node. The operating system disk, the
@@ -142,7 +142,7 @@ within 60 to 90 seconds.
       --purpose kafka \
       --entry <entry_name> \
       --node <failed_node_ip> \
-      --status-dir <nfs_k8s_mount_point>/kafka_disk_mapping
+      --status-dir <nfs_k8s_mount_point>/local_disk_mapping
     ```
 
     `<entry_name>` is the `name` of the `purpose: kafka` entry in
@@ -263,8 +263,8 @@ you skipped Part A.
    row of the node:
 
     ```bash title="Run on: OIM"
-    sed -i 's/<old_serial>/<new_serial>/' <nfs_k8s_mount_point>/kafka_disk_mapping/disk-map.approved.json
-    jq '.rows[] | select(.node=="<node_ip>")' <nfs_k8s_mount_point>/kafka_disk_mapping/disk-map.approved.json
+    sed -i 's/<old_serial>/<new_serial>/' <nfs_k8s_mount_point>/local_disk_mapping/disk-map.approved.json
+    jq '.rows[] | select(.node=="<node_ip>")' <nfs_k8s_mount_point>/local_disk_mapping/disk-map.approved.json
     ```
 
 3. If you select the disk of this node with `node_overrides`, also update `disk_id`
@@ -297,8 +297,8 @@ you skipped Part A.
       --purpose kafka \
       --entry <entry_name> \
       --node <node_ip> \
-      --status-dir <nfs_k8s_mount_point>/kafka_disk_mapping \
-      --map-file <nfs_k8s_mount_point>/kafka_disk_mapping/disk-map.approved.json \
+      --status-dir <nfs_k8s_mount_point>/local_disk_mapping \
+      --map-file <nfs_k8s_mount_point>/local_disk_mapping/disk-map.approved.json \
       --disk-type <disk_type> \
       --disk-identity <serial_or_wwn> \
       --volume-group omnia-kafka-vg \
@@ -312,7 +312,7 @@ you skipped Part A.
 6. Remove the disable marker on the OIM, and restore the label:
 
     ```bash title="Run on: OIM"
-    rm -f <nfs_k8s_mount_point>/kafka_disk_mapping/kafka-label-disabled-<node_ip>
+    rm -f <nfs_k8s_mount_point>/local_disk_mapping/kafka-label-disabled-<node_ip>
     ```
 
     ```bash title="Run on: repaired node"
@@ -321,7 +321,7 @@ you skipped Part A.
       --purpose kafka \
       --entry <entry_name> \
       --node <node_ip> \
-      --status-dir <nfs_k8s_mount_point>/kafka_disk_mapping
+      --status-dir <nfs_k8s_mount_point>/local_disk_mapping
     ```
 
 7. Verify the repaired node:
@@ -341,7 +341,7 @@ you skipped Part A.
     pod and is the spare for the next failure. Confirm that its status is `ok`:
 
     ```bash title="Run on: OIM"
-    cat <nfs_k8s_mount_point>/kafka_disk_mapping/status-<node_ip>.json
+    cat <nfs_k8s_mount_point>/local_disk_mapping/status-<node_ip>.json
     ```
 
 If a new drive is not visible in `lsblk` after a hot swap, rescan the SCSI bus on
@@ -657,7 +657,7 @@ nodes.
       namespace.
     - On each Kafka node, removes the logical volumes, deactivates and removes
       the volume group, and wipes the disk signature.
-    - Removes the `kafka_disk_mapping` directory from the `nfs_k8s` share.
+    - Removes the `local_disk_mapping` directory from the `nfs_k8s` share.
 
     Without `Delete_sinks_volume=true`, Orchestrator keeps the Kafka volume
     groups and the disks.

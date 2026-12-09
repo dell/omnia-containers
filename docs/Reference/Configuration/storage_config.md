@@ -252,7 +252,7 @@ Input validation rejects these configurations before any node changes:
 
     Orchestrator reads `local_storage` when it provisions the nodes. It writes
     the approved disk map, `disk-map.approved.json`, to the
-    `kafka_disk_mapping` directory under the `nfs_k8s` mount point, so
+    `local_disk_mapping` directory under the `nfs_k8s` mount point, so
     `storage_config.yml` must contain a mount named `nfs_k8s`. Nodes prepare
     their disks at the first boot after provisioning. A reboot only reattaches
     the disk and never wipes it.

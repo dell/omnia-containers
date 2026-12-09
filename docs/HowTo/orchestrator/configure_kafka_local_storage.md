@@ -32,7 +32,7 @@ latency or network I/O contention.
 1. You declare the Kafka disk in the `local_storage` section of
    `storage_config.yml`.
 2. During the Orchestrator `provision` operation, Orchestrator writes the
-   approved disk map, `disk-map.approved.json`, to the `kafka_disk_mapping`
+   approved disk map, `disk-map.approved.json`, to the `local_disk_mapping`
    directory on the `nfs_k8s` share. The map has one row for each node and entry,
    built from your declared data only.
 3. Orchestrator stages the TopoLVM Helm chart and the `omnia-kafka-local`
@@ -314,7 +314,7 @@ no two brokers and no two controllers run on the same node.
    `nfs_k8s` entry in `storage_config.yml`:
 
     ```bash title="Run on: OIM"
-    cat <nfs_k8s_mount_point>/kafka_disk_mapping/status-<node_ip>.json
+    cat <nfs_k8s_mount_point>/local_disk_mapping/status-<node_ip>.json
     ```
 
     A prepared node reports `"result": "ok"`. A failed node reports
