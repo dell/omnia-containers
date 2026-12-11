@@ -110,7 +110,35 @@ example `fg_webserver_rhel_10_2_x86_64`. You cannot define custom log paths in
 `functional_group_config.yml`. See
 [Collect cluster logs](../../Operations/collect_cluster_logs.md#flexible-functional-groups).
 
+## Hybrid group is rejected
+
+A flexible group that has no catalog entry fails validation before any change.
+Run `./omnia.sh --run orchestrator --tags validate` and read the message.
+
+| Message contains | Cause | Fix |
+|---|---|---|
+| `FUNCTIONAL_GROUP_NAME '<group>' at mapping row <row> violates the flexible group naming rule 'fg_<label>_<os>_<version>_<arch>'.` | The mapped name does not match the rule. | Rename the group in the PXE mapping file and in `functional_group_config.yml`. |
+| `Flexible group '<group>' has no entry in the PXE mapping.` | The group is not in `pxe_mapping_file.csv`. | Map the nodes to the group. |
+| `Flexible group '<group>' has no entry in functional_group_config.yml.` | A group without a catalog entry needs a configuration entry. | Add the group under `groups`. |
+| `Flexible group '<group>' has no matching build_status.yml image entry.` | No image matches the group by prefix and architecture. | Build the image in the same config-mode run as the other groups, or set a complete `image_override`. See [Configure Flexible Groups Next to a Catalog](../../HowTo/orchestrator/configure_flexible_groups_with_catalog.md). |
+| `Total flexible groups count of <count> (<count_word>) exceeds the limit of ten (10).` | Catalog-defined and non-catalog flexible groups together exceed ten. For example, 11 groups report `11 (eleven)`. | Remove groups until the total is ten or fewer. |
+| `FUNCTIONAL_GROUP_NAME '<group>' at mapping row <row> is not defined by active catalog '<path>'.` | The group is not a flexible group (`fg_`) and is not in the catalog. | Correct the name, or add the group to the catalog. |
+
+Each message starts with `orchestrator_config: `.
+
+## Validation tests report a problem
+
+| Result or message | Cause | Fix |
+|---|---|---|
+| Package comparison `failed` and the finding says the definition is missing or empty | The group image was built by Image Build Manager and its catalog functional layer or `package_groups.yml` group is missing, unreadable, malformed, or lists no packages. | Fix the definition and rerun. |
+| Package comparison `unverifiable` | The group has no image entry in `build_status.yml`, or the file is unreadable. | Restore `build_status.yml` or build the image. |
+| A package is reported missing on an air-gapped site | The package repository uses policy `partial` or caching. | Use policy `always` with caching disabled, or list the package in the catalog. See [Repository policy for air-gapped sites](../../HowTo/orchestrator/configure_flexible_groups_with_catalog.md#repository-policy-for-air-gapped-sites). |
+| Node `unreachable` and overall result `partial` | A node could not be reached. | Restore connectivity and rerun for that node. |
+| Scope does not match any mapped flexible group | The scope value is not an exact group, prefix, or mapped service tag. | Use one of the groups listed in the message. |
+
 ## Related topics
 
 - [functional_group_config.yml](../../Reference/Configuration/functional_group_config.md)
 - [Configure Cloud-Init for Flexible Groups](../../HowTo/orchestrator/configure_flexible_group_cloud_init.md)
+- [Validate Flexible Group Nodes](../../HowTo/orchestrator/validate_flexible_group_nodes.md)
+- [Configure Flexible Groups Next to a Catalog](../../HowTo/orchestrator/configure_flexible_groups_with_catalog.md)
