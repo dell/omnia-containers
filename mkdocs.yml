@@ -186,7 +186,8 @@ nav:
       - Build Images: HowTo/image_build_manager/build_images.md
     - DISCOVERY:
       - HowTo/discovery/index.md
-      - Discover Nodes: HowTo/discovery/discover_nodes.md
+      - Discover Nodes Using OME: HowTo/discovery/discover_nodes.md
+      - Discover Nodes Using OMRS: HowTo/discovery/discover_nodes_omrs.md
       - Discover Nodes Using Magellan: HowTo/discovery/discover_nodes_magellan.md
       - Create a Mapping File: HowTo/discovery/create_mapping_file.md
     - ORCHESTRATOR:

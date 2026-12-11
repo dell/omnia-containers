@@ -11,6 +11,7 @@ Discovery does not require another deployment domain's status output.
 | Connection | Requirement |
 |---|---|
 | OIM to OME | HTTPS on TCP port 443 must be routable from the OIM to `ome_ip` (when the mechanism is `ome`). |
+| OIM to OMRS | HTTPS on TCP port 443 must be routable from the OIM to `omrs_ip` (when the mechanism is `omrs`). |
 | OIM to target iDRAC | HTTPS on TCP port 443 must be routable from the OIM to each iDRAC listed in `admin_inventory.csv` (when the mechanism is `magellan`). |
 | OME to target BMC/iDRAC | Every target BMC/iDRAC must have working network connectivity and must already be discovered and managed by OME as a server device (OME mechanism only). |
 | OIM to target BMC/iDRAC (OME mechanism) | The OME mechanism does not use a direct connection. It reads BMC/iDRAC management and NIC inventory through OME. Other Omnia workflows can require this connectivity. |
@@ -36,6 +37,13 @@ does not add devices to OME or configure BMC/iDRAC networking.
 | `admin_inventory.csv` | Yes (Magellan) | Sparse CSV listing target servers, groups, IP ranges, and optional location. |
 | `bmc_redfish_config.csv` | Yes (Magellan) | Key-value CSV with Redfish endpoint paths and field names. |
 | `discovery_credentials.yml` | Created automatically | Contains `bmc_username` and `bmc_password` (Vault-encrypted). |
+
+### OMRS-specific inputs
+
+| Input | Required | Description |
+|---|---|---|
+| `omrs_ip` in `discovery_config.yml` | Yes (OMRS) | OMRS IPv4 address. |
+| `discovery_credentials.yml` | Created automatically | Contains `omrs_username` and `omrs_password` (Vault-encrypted). |
 
 ### OME-specific inputs
 
@@ -112,7 +120,7 @@ mapping to Orchestrator.
 | Field | Purpose |
 |---|---|
 | `overall_status` | `success` or `failed`. |
-| `discovery_mechanism` | Records `ome` or `magellan` for the executed flow. |
+| `discovery_mechanism` | Records `ome`, `omrs`, or `magellan` for the executed flow. |
 | `bmc_pxe_mapping_file` | Absolute path to the timestamped mapping output. |
 | `servers_discovered` | Number of servers returned by discovery. |
 | `timestamp` | Execution timestamp. |
