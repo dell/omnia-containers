@@ -33,7 +33,9 @@ configuration for every node mapped to the group.
   [Build Cluster Images](../image_build_manager/build_images.md).
 - The deployment catalog is available. Orchestrator uses `catalog_file_path`
   from `orchestrator_config.yml`, then `CATALOG_FILE_PATH`, then
-  `$OMNIA_DATA_PATH/catalog/catalog_rhel.json`.
+  `$OMNIA_DATA_PATH/catalog/catalog_rhel.json`. A flexible group that has no
+  catalog entry is described in
+  [Configure Hybrid Flexible Groups](configure_flexible_groups_with_catalog.md).
 - `boot_kernel_params` is removed from `orchestrator_config.yml`. See
   [Migrate from `boot_kernel_params`](../../Reference/Configuration/functional_group_config.md#migrate-from-boot_kernel_params).
 
@@ -235,12 +237,17 @@ runs.
     The journal records the operation, the target group, the completed stages,
     and a terminal result of `succeeded`, `noop`, or `failed`.
 
+- To confirm that the packages, services, and cloud-init of the deployed nodes
+  match the group definition, see
+  [Validate Flexible Group Nodes](validate_flexible_group_nodes.md).
 - After the nodes boot, confirm the effects of your cloud-init file and kernel
   parameters, for example with `cat /proc/cmdline` on a node.
 
 ## Next steps
 
 - [Configure Cloud-Init for Flexible Groups](configure_flexible_group_cloud_init.md)
+- [Validate Flexible Group Nodes](validate_flexible_group_nodes.md)
+- [Configure Hybrid Flexible Groups](configure_flexible_groups_with_catalog.md)
 - [Collect cluster logs](../../Operations/collect_cluster_logs.md)
 - [Provision Nodes](provision_nodes.md)
 

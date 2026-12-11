@@ -524,11 +524,7 @@ A push failure does not fail the build. Image Build Manager keeps the S3 artifac
 
 2. Fix the cause.
 
-3. Run the build again. Alternatively, copy the recorded local reference to Harbor by digest. Authenticate `regctl` to Harbor first:
-
-    ```bash title="Run on: OIM host"
-    /usr/local/bin/regctl image copy <local_repository>@<digest> <external_repository>:<tag>
-    ```
+3. Run the build again, as described in step 8 of [Multi-version builds](#multi-version-builds).
 
 Local images accumulate while pushes keep failing. To remove them, use the `cleanup_images` tag. For the procedure, see [Clean up built images](../../Operations/cleanup_built_images.md).
 
@@ -546,7 +542,7 @@ By default, the local registry keeps the OCI images of every build. To free disk
     podman inspect --format '{{ .Config.Env }}' registry
     ```
 
-    The output must contain `REGISTRY_STORAGE_DELETE_ENABLED=true`. Without it, the run deletes nothing and warns you to redeploy the registry with deletion enabled.
+    The output must contain `REGISTRY_STORAGE_DELETE_ENABLED=true`. Without it, the run deletes nothing and warns you to rerun the playbook.
 
 2. Set the flag in the staged `image_build_config.yml`:
 

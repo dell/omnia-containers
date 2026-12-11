@@ -190,6 +190,9 @@ not modify an existing file at that path that another producer wrote.
 
 ## Use the ingested images
 
+To validate the deployed nodes of an ingested image, see
+[Validate Externally Built Images](../orchestrator/validate_external_images.md).
+
 The Orchestrator reads the manifest from the file that
 `image_build_manager_output_path` in `orchestrator_config.yml` points to. By
 default, that is the Image Build Manager manifest. Use one of the following

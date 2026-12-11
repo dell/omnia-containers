@@ -186,7 +186,8 @@ nav:
       - Build Images: HowTo/image_build_manager/build_images.md
     - DISCOVERY:
       - HowTo/discovery/index.md
-      - Discover Nodes: HowTo/discovery/discover_nodes.md
+      - Discover Nodes Using OME: HowTo/discovery/discover_nodes.md
+      - Discover Nodes Using OMRS: HowTo/discovery/discover_nodes_omrs.md
       - Discover Nodes Using Magellan: HowTo/discovery/discover_nodes_magellan.md
       - Create a Mapping File: HowTo/discovery/create_mapping_file.md
     - ORCHESTRATOR:
@@ -216,6 +217,9 @@ nav:
       - Configure Additional Cloud-Init: HowTo/orchestrator/configure_additional_cloud_init.md
       - Configure Flexible Functional Groups: HowTo/orchestrator/configure_flexible_functional_groups.md
       - Configure Flexible Group Cloud-Init: HowTo/orchestrator/configure_flexible_group_cloud_init.md
+      - Configure Hybrid Flexible Groups: HowTo/orchestrator/configure_flexible_groups_with_catalog.md
+      - Validate Flexible Group Nodes: HowTo/orchestrator/validate_flexible_group_nodes.md
+      - Validate Externally Built Images: HowTo/orchestrator/validate_external_images.md
       - Run HPC Benchmarks: HowTo/orchestrator/run_hpc_benchmarks.md
     - TELEMETRY:
       - HowTo/Telemetry/index.md
