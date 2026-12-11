@@ -19,9 +19,14 @@ $OMNIA_DATA_PATH/image_build_manager/input/$OMNIA_PROJECT_NAME/package_groups.ym
 | `functional_groups` | object | Yes | One or more functional-group definitions. |
 | `functional_groups.<name>.packages` | list of strings | Yes | Unique RPM names added to that functional-group image. The list may be empty. |
 
-Functional-group names must follow the version-qualified pattern
-`<prefix>_rhel_<major>_<minor>_<arch>` and can otherwise contain letters,
-digits, underscores, and hyphens. Unknown fields are rejected.
+Functional-group names must end with `_x86_64` or `_aarch64` and can otherwise
+contain letters, digits, underscores, and hyphens. This includes:
+
+- Predefined groups: `slurm_node_rhel_10_0_x86_64`, `login_node_aarch64`
+- Flexible groups: `fg_gpu_rhel_10_0_x86_64`, `fg_custom_compute_aarch64`
+
+For hybrid flexible groups (groups without catalog entries), `package_groups.yml`
+provides the package definition as a fallback. Unknown fields are rejected.
 
 ## Usage example
 
@@ -42,6 +47,12 @@ functional_groups:
     packages:
       - munge
       - slurm-slurmd
+
+  # Hybrid flexible group (no catalog entry)
+  fg_gpu_rhel_10_0_x86_64:
+    packages:
+      - cuda-toolkit
+      - nvidia-driver>=550.54
 ```
 
 This file is not used for package resolution when

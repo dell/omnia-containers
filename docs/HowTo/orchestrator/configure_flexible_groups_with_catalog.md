@@ -1,4 +1,4 @@
-# Configure Flexible Groups Next to a Catalog
+# Configure Hybrid Flexible Groups
 
 You can use a catalog for the predefined groups and define flexible groups
 (`fg_`) without a catalog entry. This page calls that case the hybrid case. It
@@ -8,8 +8,13 @@ is a secondary path. The catalog flow stays the default.
 
 | Deployment | Flexible groups | How Orchestrator identifies a flexible group |
 |---|---|---|
-| Pure or mixed | Every flexible group is defined in the catalog. | The catalog entry. This page does not apply. |
-| Hybrid | A flexible group has no catalog entry. | The PXE mapping, the group name rule, `functional_group_config.yml`, and `build_status.yml`. |
+| Pure or mixed | Every flexible group is defined in the catalog. | The catalog entry. See [AI-Assisted Catalog Authoring](../build_stream/ai_catalog_authoring.md) for creating catalog-defined flexible groups. |
+| Hybrid | A flexible group has no catalog entry. | The PXE mapping, the group name rule, `functional_group_config.yml`, `build_status.yml`, and `package_groups.yml`. |
+
+`package_groups.yml` defines the package list for hybrid flexible groups (a
+fallback when no catalog entry exists). The `functional_groups` section maps
+group names to package specifications. See
+[package_groups.yml](../../Reference/Configuration/package_groups.md).
 
 In the hybrid case, Orchestrator validation accepts a flexible group when all
 of the following are true:

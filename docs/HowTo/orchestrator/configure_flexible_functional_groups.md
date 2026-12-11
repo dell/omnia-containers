@@ -35,7 +35,7 @@ configuration for every node mapped to the group.
   from `orchestrator_config.yml`, then `CATALOG_FILE_PATH`, then
   `$OMNIA_DATA_PATH/catalog/catalog_rhel.json`. A flexible group that has no
   catalog entry is described in
-  [Configure Flexible Groups Next to a Catalog](configure_flexible_groups_with_catalog.md).
+  [Configure Hybrid Flexible Groups](configure_flexible_groups_with_catalog.md).
 - `boot_kernel_params` is removed from `orchestrator_config.yml`. See
   [Migrate from `boot_kernel_params`](../../Reference/Configuration/functional_group_config.md#migrate-from-boot_kernel_params).
 
@@ -247,7 +247,7 @@ runs.
 
 - [Configure Cloud-Init for Flexible Groups](configure_flexible_group_cloud_init.md)
 - [Validate Flexible Group Nodes](validate_flexible_group_nodes.md)
-- [Configure Flexible Groups Next to a Catalog](configure_flexible_groups_with_catalog.md)
+- [Configure Hybrid Flexible Groups](configure_flexible_groups_with_catalog.md)
 - [Collect cluster logs](../../Operations/collect_cluster_logs.md)
 - [Provision Nodes](provision_nodes.md)
 

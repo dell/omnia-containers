@@ -216,7 +216,7 @@ nav:
       - Configure Additional Cloud-Init: HowTo/orchestrator/configure_additional_cloud_init.md
       - Configure Flexible Functional Groups: HowTo/orchestrator/configure_flexible_functional_groups.md
       - Configure Flexible Group Cloud-Init: HowTo/orchestrator/configure_flexible_group_cloud_init.md
-      - Configure Flexible Groups Next to a Catalog: HowTo/orchestrator/configure_flexible_groups_with_catalog.md
+      - Configure Hybrid Flexible Groups: HowTo/orchestrator/configure_flexible_groups_with_catalog.md
       - Validate Flexible Group Nodes: HowTo/orchestrator/validate_flexible_group_nodes.md
       - Validate Externally Built Images: HowTo/orchestrator/validate_external_images.md
       - Run HPC Benchmarks: HowTo/orchestrator/run_hpc_benchmarks.md

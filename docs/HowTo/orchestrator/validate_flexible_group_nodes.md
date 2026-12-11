@@ -194,7 +194,7 @@ unchanged.
     A flexible group that has no catalog entry is not part of a BuildStreaM
     image group, so the pipeline does not validate it. Validate such a group
     with the `run_validation.sh` commands in this page. See
-    [Configure Flexible Groups Next to a Catalog](configure_flexible_groups_with_catalog.md).
+    [Configure Hybrid Flexible Groups](configure_flexible_groups_with_catalog.md).
 
 The validation runs on the OIM. It does not call GitLab and it does not use a
 GitLab token or runner, so it behaves the same with hosted GitLab and with an
@@ -211,17 +211,9 @@ RHEL-family and dracut-specific.
 - You can try to boot an image of another operating system family. This is not
   supported and not qualified.
 
-## Upgrade
-
-You can run these tests after you upgrade from Omnia 2.3.0.0. No migration,
-rebuild, or re-ingest is required, and no existing file changes format.
-Existing images and deployments validate as they are. An externally built image
-that you deployed before the upgrade reports `not_applicable` for the package
-comparison, and its services and cloud-init are still checked.
-
 ## Related topics
 
 - [Configure Flexible Functional Groups](configure_flexible_functional_groups.md)
-- [Configure Flexible Groups Next to a Catalog](configure_flexible_groups_with_catalog.md)
+- [Configure Hybrid Flexible Groups](configure_flexible_groups_with_catalog.md)
 - [Validate Externally Built Images](validate_external_images.md)
 - [Flexible Functional Group Issues](../../Troubleshooting/orchestrator/flexible_functional_groups.md)

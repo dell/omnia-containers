@@ -120,11 +120,18 @@ Run `./omnia.sh --run orchestrator --tags validate` and read the message.
 | `FUNCTIONAL_GROUP_NAME '<group>' at mapping row <row> violates the flexible group naming rule 'fg_<label>_<os>_<version>_<arch>'.` | The mapped name does not match the rule. | Rename the group in the PXE mapping file and in `functional_group_config.yml`. |
 | `Flexible group '<group>' has no entry in the PXE mapping.` | The group is not in `pxe_mapping_file.csv`. | Map the nodes to the group. |
 | `Flexible group '<group>' has no entry in functional_group_config.yml.` | A group without a catalog entry needs a configuration entry. | Add the group under `groups`. |
-| `Flexible group '<group>' has no matching build_status.yml image entry.` | No image matches the group by prefix and architecture. | Build the image in the same config-mode run as the other groups, or set a complete `image_override`. See [Configure Flexible Groups Next to a Catalog](../../HowTo/orchestrator/configure_flexible_groups_with_catalog.md). |
+| `Flexible group '<group>' has no matching build_status.yml image entry.` | No image matches the group by prefix and architecture. | Build the image in the same config-mode run as the other groups, or set a complete `image_override`. See [Configure Hybrid Flexible Groups](../../HowTo/orchestrator/configure_flexible_groups_with_catalog.md). |
 | `Total flexible groups count of <count> (<count_word>) exceeds the limit of ten (10).` | Catalog-defined and non-catalog flexible groups together exceed ten. For example, 11 groups report `11 (eleven)`. | Remove groups until the total is ten or fewer. |
 | `FUNCTIONAL_GROUP_NAME '<group>' at mapping row <row> is not defined by active catalog '<path>'.` | The group is not a flexible group (`fg_`) and is not in the catalog. | Correct the name, or add the group to the catalog. |
 
 Each message starts with `orchestrator_config: `.
+
+!!! note
+
+    `package_groups.yml` is not required for hybrid group validation. It is used
+    only during validation tests to verify package definitions. Hybrid groups
+    require the PXE mapping, `functional_group_config.yml`, and either a
+    `build_status.yml` image entry or a complete `image_override`.
 
 ## Validation tests report a problem
 
@@ -141,4 +148,4 @@ Each message starts with `orchestrator_config: `.
 - [functional_group_config.yml](../../Reference/Configuration/functional_group_config.md)
 - [Configure Cloud-Init for Flexible Groups](../../HowTo/orchestrator/configure_flexible_group_cloud_init.md)
 - [Validate Flexible Group Nodes](../../HowTo/orchestrator/validate_flexible_group_nodes.md)
-- [Configure Flexible Groups Next to a Catalog](../../HowTo/orchestrator/configure_flexible_groups_with_catalog.md)
+- [Configure Hybrid Flexible Groups](../../HowTo/orchestrator/configure_flexible_groups_with_catalog.md)

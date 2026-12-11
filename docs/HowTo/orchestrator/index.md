@@ -298,4 +298,4 @@ Confirm that the generated artifacts meet the
 - To confirm that deployed flexible-group nodes match their group definition,
   see [Validate Flexible Group Nodes](validate_flexible_group_nodes.md). For a
   flexible group that has no catalog entry, see
-  [Configure Flexible Groups Next to a Catalog](configure_flexible_groups_with_catalog.md).
+  [Configure Hybrid Flexible Groups](configure_flexible_groups_with_catalog.md).
