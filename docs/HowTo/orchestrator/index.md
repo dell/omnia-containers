@@ -295,3 +295,7 @@ Confirm that the generated artifacts meet the
   health checks.
 - See [Orchestrator troubleshooting](../../Troubleshooting/orchestrator/index.md)
   for component-specific investigations.
+- To confirm that deployed flexible-group nodes match their group definition,
+  see [Validate Flexible Group Nodes](validate_flexible_group_nodes.md). For a
+  flexible group that has no catalog entry, see
+  [Configure Hybrid Flexible Groups](configure_flexible_groups_with_catalog.md).

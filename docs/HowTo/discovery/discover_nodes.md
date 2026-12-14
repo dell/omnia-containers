@@ -139,7 +139,7 @@ Prepare the following files in
 
 | Input | Requirement |
 |-------|-------------|
-| `discovery_config.yml` | Required. Contains the OME IPv4 address in `ome_ip`. |
+| `discovery_config.yml` | Required. Contains `discovery_mechanism` (`ome`) and the OME IPv4 address in `ome_ip`. |
 | `network_spec.yml` | Required during execution. Discovery reads the admin and InfiniBand subnet values from this file to derive node IP addresses. |
 | `discovery_credentials.yml` | Created automatically if absent. Contains `ome_username` and `ome_password` and is stored encrypted. |
 | `.discovery_credentials_key` | Created automatically with the credential file and stored with mode `0400`. |
@@ -353,11 +353,14 @@ that value as appropriate before using the mapping as Orchestrator input.
 5. Edit the staged `discovery_config.yml` and configure the OME appliance:
 
     ```yaml title="File: /opt/omnia/discovery/input/project_default/discovery_config.yml"
+    discovery_mechanism: "ome"
     ome_ip: "192.168.1.100"
     ```
 
-    Configure `ome_ip` with a valid, non-loopback OME IPv4 address, which is the
-    format defined by the Discovery configuration schema.
+    Set `discovery_mechanism` to `ome` (the default when omitted). Configure
+    `ome_ip` with a valid, non-loopback OME IPv4 address, which is the format
+    defined by the Discovery configuration schema. To use OMRS instead, see
+    [Discover nodes using OMRS](discover_nodes_omrs.md).
 
 6. Edit the staged `network_spec.yml`. Discovery validates this file against
    the same JSON schema used by Orchestrator, so all required fields must be
@@ -446,9 +449,9 @@ that value as appropriate before using the mapping as Orchestrator input.
     Discovery](index.md#run-discovery) for the complete tag table, including
     the supported precheck, cleanup operations, and lifecycle placeholders.
 
-    The supported Discovery execution flow uses OME. The playbook sets
-    `discovery_mechanism` to `ome` internally; do not pass
-    `-e discovery_mechanism=ome`.
+    The supported Discovery execution flow uses OME. Set
+    `discovery_mechanism: "ome"` in `discovery_config.yml`. To override it for
+    one run, pass `-e discovery_mechanism=ome`.
 
 ### Expected completion output
 

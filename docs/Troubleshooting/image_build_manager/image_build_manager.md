@@ -552,7 +552,7 @@ playbook imports the phase playbooks below `playbooks/build/`,
 
     2. Apply the resolution for the class.
 
-    3. Run the build again, or copy the recorded local reference to Harbor by digest. For the procedure, see [Recover from a failed push](../../HowTo/image_build_manager/build_images.md#recover-from-a-failed-push).
+    3. Run the build again. For the procedure, see [Recover from a failed push](../../HowTo/image_build_manager/build_images.md#recover-from-a-failed-push).
 
     The S3 artifacts and the local images remain unchanged after a failed push.
 
@@ -592,7 +592,7 @@ playbook imports the phase playbooks below `playbooks/build/`,
 
     1. Read the warning in the build log, and find it in the list of causes.
 
-    2. For a registry without deletion enabled, redeploy the registry with deletion enabled. The `registry.service` that Image Build Manager deploys sets `REGISTRY_STORAGE_DELETE_ENABLED=true`.
+    2. For a registry without deletion enabled, rerun the Image Build Manager playbook. The `registry.service` that Image Build Manager deploys sets `REGISTRY_STORAGE_DELETE_ENABLED=true`.
 
     3. For an incomplete push or packaging, fix the cause as described in [An image is not pushed to the external OCI registry](#an-image-is-not-pushed-to-the-external-oci-registry). Then run the build again.
 

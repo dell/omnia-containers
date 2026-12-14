@@ -5,9 +5,11 @@ Infrastructure Manager (OIM), generates server and NIC inventory, and writes a
 BMC/PXE mapping for operator review. Orchestrator consumes the reviewed
 mapping; it does not consume Discovery output automatically.
 
-Discovery supports two inventory sources:
+Discovery supports three inventory sources:
 
 - **OME** (default): Queries Dell OpenManage Enterprise for server inventory.
+- **OMRS**: Queries Dell OpenManage Rack Scale for server inventory. It behaves
+  like OME and uses its own address (`omrs_ip`) and credentials.
 - **Magellan**: Contacts iDRACs directly over Redfish using an
   operator-supplied admin inventory and a vendor Redfish configuration file.
   OME is not required.
@@ -15,7 +17,7 @@ Discovery supports two inventory sources:
 The `discovery_mechanism` key in `discovery_config.yml` selects the mechanism.
 The default is `ome`.
 
-Administrators who do not use OME or Magellan create the Orchestrator mapping
+Administrators who do not use OME, OMRS, or Magellan create the Orchestrator mapping
 directly. Manual inventory is not a Discovery execution mechanism.
 
 For the `discovery_config.yml` file location, parameter requirements, data
@@ -23,7 +25,8 @@ types, defaults, and an example, see the [Discovery configuration
 reference](../../Reference/Configuration/discovery_config.md).
 
 For the complete configuration, execution, and verification workflow, see
-[Discover nodes using OME](discover_nodes.md) or [Discover nodes using
+[Discover nodes using OME](discover_nodes.md), [Discover nodes using
+OMRS](discover_nodes_omrs.md), or [Discover nodes using
 Magellan](discover_nodes_magellan.md).
 
 ## Domain boundary
@@ -284,6 +287,7 @@ for the complete input and output contract.
 ## Related guides
 
 - [Discover nodes using OME](discover_nodes.md)
+- [Discover nodes using OMRS](discover_nodes_omrs.md)
 - [Discover nodes using Magellan](discover_nodes_magellan.md)
 - [Understand NIC MAC address selection](discover_nodes.md#nic-mac-address-selection)
 - [Review the BMC discovery report](discover_nodes.md#bmc-discovery-report)

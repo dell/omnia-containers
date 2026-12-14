@@ -16,6 +16,10 @@ This page documents the hostname constraints that Omnia enforces on all cluster 
 | **Cluster DNS format** | By default, use exactly `nid001` through `nid999`. Descriptive custom names are supported only when Cluster DNS is disabled by setting `dns_enabled: false`. |
 | **No reserved names** | Avoid `localhost`, `gateway`, `dns`, or system service names. | 
 
+!!! note "OIM name"
+
+    These rules apply to node hostnames. Omnia validates the OIM name, `<SYSTEM_HOSTNAME>.<SYSTEM_DOMAIN_NAME>`, as a DNS name with RFC 1123 labels and up to 253 characters in total. For more information, see [Dual-stack (IPv6) settings](../Configuration/omnia_env.md#dual-stack-ipv6-settings).
+
 ## Examples
 
 | Hostname | Valid? | Reason |
